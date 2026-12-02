@@ -1,0 +1,460 @@
+/* ============================================================================
+   IP-MEDIC v3 · views/profile.js — 个人 IP 主页（GitHub 式深色 · 三标签）
+   概览：六维雷达（可点进维度）→ 五个指数（仅名称+数字，可点）→ 陷阱库
+   作品：最近 5 个作品列表 + 上传材料（输入框 + 上传按钮）
+   档案：档案摘要 + 去填写页 / 导出
+   ========================================================================== */
+(function (IPM) {
+  'use strict';
+  const U = IPM.util, ui = IPM.ui;
+  const P = () => IPM.data.profile;
+
+  const ICON = {
+    book: '<path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h5A1.5 1.5 0 0 1 10 3.5v9A1.5 1.5 0 0 0 8.5 11h-5A1.5 1.5 0 0 0 2 12.5V3.5Z"/><path d="M10 3.5A1.5 1.5 0 0 1 11.5 2h3A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 0-1.5-1.5h-3A1.5 1.5 0 0 0 10 12.5v-9Z"/>',
+    box: '<path d="M8 1.5 15 5v6l-7 3.5L1 11V5l7-3.5Z"/><path d="M1 5l7 3.5L15 5M8 8.5V15"/>',
+    chat: '<path d="M2 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H8l-3.5 2.5V11H4a2 2 0 0 1-2-2V4Z"/>',
+    place: '<path d="M8 15s5-4.2 5-8A5 5 0 0 0 3 7c0 3.8 5 8 5 8Z"/><circle cx="8" cy="7" r="1.8"/>',
+    mail: '<rect x="1.5" y="3" width="13" height="10" rx="1.6"/><path d="M2 4.5 8 9l6-4.5"/>',
+    link: '<path d="M6.5 9.5 9.5 6.5"/><path d="M7 4.5 8.6 3a3 3 0 0 1 4.4 4.4L11.5 9"/><path d="M9 11.5 7.4 13a3 3 0 0 1-4.4-4.4L4.5 7"/>',
+    star: '<path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6 4.2 13.6l.7-4.3-3.1-3 4.3-.6L8 1.8Z"/>',
+    pin: '<path d="M9 1.5 14.5 7l-2 2-1-1-3 3 .5 2.5-1.5 1.5-2.5-2.5L2 15.5l1-3-2.5-2.5L2 8.5 4.5 9l3-3-1-1 2-2Z"/>',
+    id: '<rect x="1.5" y="3" width="13" height="10" rx="2"/><circle cx="5.5" cy="8" r="1.6"/><path d="M3.2 12c.4-1.4 1.3-2 2.3-2s1.9.6 2.3 2"/>',
+    check: '<path d="M3 8.5 6.2 12 13 4.5"/>',
+    pen: '<path d="M9.6 2.6l3.8 3.8L5.2 14.6H1.4v-3.8L9.6 2.6z"/><path d="M8.4 3.8l3.8 3.8"/>',
+    share: '<path d="M8 1.8v8.4"/><path d="M4.8 5 8 1.8 11.2 5"/><path d="M2.6 9.2v3.4A1.4 1.4 0 0 0 4 14h8a1.4 1.4 0 0 0 1.4-1.4V9.2"/>',
+    upload: '<path d="M8 11V2.5"/><path d="M4.5 6 8 2.5 11.5 6"/><path d="M1.5 10.5v2A1.5 1.5 0 0 0 3 14h10a1.5 1.5 0 0 0 1.5-1.5v-2"/>'
+  };
+  const ico = (n, size) => `<svg class="ipg-ico" width="${size || 16}" height="${size || 16}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ''}</svg>`;
+  const toneClass = (t) => 't-' + (t || 'blue');
+
+  /* ------------------------------------------------------------ 小部件 */
+  function avatar(p) {
+    return `<div class="ipg-avatar ${toneClass('blue')}"><span>${U.esc((p.name || 'IP').slice(0, 1))}</span>
+      <svg class="ipg-avatar-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57"/></svg>
+    </div>`;
+  }
+
+  function badge(b) {
+    return `<button class="ipg-badge ${toneClass(b.tone)}" data-act="prof-badge" data-id="${U.esc(b.id)}" title="${U.esc(b.desc)}">
+      <span class="ipg-badge-dot">${ico('check', 13)}</span><span>${U.esc(b.label)}</span>
+    </button>`;
+  }
+
+  /* 社交账号：头像 + 平台标 + 用户名 + 粉丝数 */
+  function socialBlock(p) {
+    const list = (p.social || []);
+    if (!list.length) return '';
+    return `<div class="ipg-social">
+      ${list.map((s) => `<div class="ipg-soc ${toneClass(s.tone)}" title="${U.esc(s.name)} · ${U.esc(s.handle)}">
+        <span class="ipg-soc-av">${U.esc((s.handle || s.name || '?').slice(0, 1))}</span>
+        <span class="ipg-soc-main">
+          <span class="ipg-soc-top"><i class="ipg-soc-mark">${U.esc(s.mark || s.name.slice(0, 1))}</i>${U.esc(s.name)}</span>
+          <span class="ipg-soc-name">${U.esc(s.handle)}</span>
+          <span class="ipg-soc-fans">粉丝 ${U.esc(s.fans)}</span>
+        </span>
+      </div>`).join('')}
+    </div>`;
+  }
+
+  /* 六维雷达（从体检页移过来；每个维度可点进 #/dim/<id>） */
+  function radarCard(state, six, tone) {
+    const items = six.dims.map((x) => ({
+      label: (x.dim.name || '').replace('IP 形象', 'IP形象'),
+      value: x.completeness,
+      tone: x.status === 'red' ? 'red' : x.status === 'amber' ? 'amber' : 'green',
+      link: '#/dim/' + x.dim.id
+    }));
+    const legend = six.dims.map((x) => `<a class="ipg-rad-lg" href="#/dim/${x.dim.id}">
+      <span class="ipg-dot ${x.status === 'red' ? 't-red' : x.status === 'amber' ? 't-amber' : 't-green'}"></span>
+      <span class="ipg-rad-lg-tx"><b>${U.esc(x.dim.name)}</b>
+        <i class="ipg-rad-info">${U.esc((U.dimBrief && U.dimBrief(state, x.dim.id)) || '')}</i></span>
+      <em>${x.completeness}%</em>
+    </a>`).join('');
+    return `<section class="ipg-card ipg-radar t-${tone || 'blue'}" id="ipgRadar">
+      <div class="ipg-card-hd">六维雷达 · 证据充实度
+        <span class="ipg-muted">${six.satReq}/${six.totalReq} 项要求 · 点维度进入工作台</span></div>
+      <div class="ipg-radar-top">
+        ${ui.badge(six.status || '观察', tone || 'blue')}
+        <b class="ipg-radar-num">${six.completeness}<small>%</small></b>
+        <span class="ipg-radar-lb">证据充实度</span>
+        <span class="ipg-radar-chip">标红 <b>${six.reds.length}</b></span>
+        <span class="ipg-radar-chip">黄码 <b>${six.ambers.length}</b></span>
+        <span class="ipg-radar-chip">已核 <b>${six.evidenceCount}</b></span>
+      </div>
+      <div class="ipg-radar-svg">${ui.radar(items, 300, { label: '六维证据充实度雷达（可点击）' })}</div>
+      <div class="ipg-rad-legs">${legend}</div>
+    </section>`;
+  }
+
+  /* 五个指数：只显示名称 + 数字，可点进单指数页 */
+  function idxMini(state) {
+    const list = IPM.engine.indices.compute(state);
+    return `<section class="ipg-card ipg-idx">
+      <div class="ipg-card-hd">五个指数<span class="ipg-muted">依据见「拆解」报告</span></div>
+      <div class="ipg-idx-grid">
+        ${list.map((x) => `<div class="ipg-idx-a t-${x.id === 'risk' ? 'red' : x.id === 'growth' ? 'purple' : x.id === 'market' ? 'amber' : x.id === 'potential' ? 'green' : 'blue'}"
+          title="${U.esc(x.name)} · ${U.esc(x.level)}">
+          <span>${U.esc(x.name)}</span><b>${x.score}</b>
+        </div>`).join('')}
+      </div>
+      <div class="mt2"><a class="ipg-btn block" href="#/decompose-review">去拆解页看完整报告 →</a></div>
+    </section>`;
+  }
+
+  /* 拆解 · 陷阱库（列表形式：对象 + 陷阱类型） */
+  function trapBlock(state) {
+    const cases = ((state.decompose || {}).cases) || [];
+    const tn = (id) => (IPM.views.decompose && typeof IPM.views.decompose.trapName === 'function')
+      ? IPM.views.decompose.trapName(id) : '';
+    let items = cases.slice(0, 8).map((c, i) => ({
+      subject: c.title || c.subject || c.claim || ('IP 账号 ' + (i + 1)),
+      trap: tn(c.trapId) || c.trapName || '未选陷阱'
+    }));
+    if (!items.length) {
+      items = [
+        { subject: 'IP 账号 1', trap: '幸存者偏差 / 以个体推群体' },
+        { subject: '项目 2', trap: '跨域类比（表面相似）' },
+        { subject: '账号 3', trap: '把结果当方法（后验归因）' }
+      ];
+    }
+    return `<section class="ipg-card ipg-trap">
+      <div class="ipg-card-hd">拆解 · 陷阱库
+        <span class="ipg-muted">对象 + 命中的陷阱</span>
+        <a class="ipg-link" href="#/decompose">去拆解页使用 →</a></div>
+      <ul class="ipg-trap-list">
+        ${items.map((x) => `<li>
+          <b>${U.esc(String(x.subject).slice(0, 30))}</b>
+          <span>陷阱：${U.esc(x.trap)}</span>
+        </li>`).join('')}
+      </ul>
+    </section>`;
+  }
+
+  /* 功能入口：把 IP 总览 / 证据库 收进主页 */
+  function entries() {
+    const list = [
+      ['体检', 'dims', '六维工作台'], ['拆解', 'decompose-review', '已有 IP 拆解 · 报告 · 机会点'],
+      ['证据输入', 'evidence-input', '文字 / 语音 / 拖图 / 上传'], ['证据柜', 'evidence', '只追加哈希链'],
+      ['规划', 'plan', '按方向生成 IP 打造规划'],
+      ['六维测量表', 'sixdim-form', '六个模块 + AI 分析'],
+      ['材料', 'materials', '作品与文件'], ['空间', 'storage', '本机存储与备份'],
+      ['注册流程', 'onboarding', '两步：证据输入 → 六维测量表'],
+      ['档案填写', 'profile-edit', '附件一 + 引导卡']
+    ];
+    return `<section class="ipg-card ipg-enter">
+      <div class="ipg-card-hd">全部功能入口<span class="ipg-muted">IP 总览 / 证据库 都在这里</span></div>
+      <div class="ipg-enter-grid">
+        ${list.map(([label, view, desc]) => `<a class="ipg-enter-a" href="#/${view}">
+          <b>${U.esc(label)}</b><span>${U.esc(desc)}</span>
+        </a>`).join('')}
+      </div>
+    </section>`;
+  }
+
+  function pinnedCard(o) {
+    return `<button class="ipg-pin" data-act="go" data-view="${U.esc(o.to)}">
+      <div class="ipg-pin-hd">${ico(o.icon, 15)}<span class="ipg-pin-name">${U.esc(o.name)}</span>${o.tag ? `<span class="ipg-pub">${U.esc(o.tag)}</span>` : ''}</div>
+      ${o.desc ? `<p class="ipg-pin-desc">${U.esc(o.desc)}</p>` : ''}
+      <div class="ipg-pin-meta">${o.meta || ''}</div>
+    </button>`;
+  }
+
+  function heatmap(p) {
+    const weeks = P().heatmap(p);
+    const labels = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+    const cols = weeks.map((col) => `<div class="ipg-hm-col">${col.map((lv) => `<i class="ipg-hm-c lv${lv}"></i>`).join('')}</div>`).join('');
+    return `<div class="ipg-hm">
+      <div class="ipg-hm-months">${labels.map((m) => `<span>${m}</span>`).join('')}</div>
+      <div class="ipg-hm-body">
+        <div class="ipg-hm-days"><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span>日</span></div>
+        <div class="ipg-hm-grid">${cols}</div>
+      </div>
+      <div class="ipg-hm-legend"><span>少</span><i class="ipg-hm-c lv0"></i><i class="ipg-hm-c lv1"></i><i class="ipg-hm-c lv2"></i><i class="ipg-hm-c lv3"></i><i class="ipg-hm-c lv4"></i><span>多</span></div>
+    </div>`;
+  }
+
+  function fmtSize(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  /* ------------------------------------------------------------ 概览 */
+  function overview(state, p, comp, mat, checks, reach) {
+    let six = { dims: [], reds: [], ambers: [], completeness: 0, evidenceCount: 0, totalReq: 0, satReq: 0, status: '观察' };
+    try { six = IPM.engine.sixdim.analyzeAll(state); } catch (e) { /* 保底 */ }
+    const tone = six.reds.length ? 'red' : (six.ambers.length ? 'amber' : 'green');
+    const offers = [
+      { name: '纹样定制设计', type: '可付费' },
+      { name: '文创打样', type: '可合作' },
+      { name: '设计咨询', type: '可咨询' }
+    ];
+    const pins = [
+      { icon: 'book', name: p.workName || '（未填代表作）', tag: p.workType || '作品', to: 'materials',
+        desc: p.workNote || '还差一件能拿出来的代表作', meta: `<span class="ipg-dot t-amber"></span>${U.esc(p.workTime || '—')}<span class="ipg-sep">·</span>${ico('star', 13)} 被要过 ${mat.askedTimes} 次` },
+      { icon: 'box', name: offers[0].name, tag: offers[0].type, to: 'evidence-input', desc: '按非遗纹样改，包 3 套方案 + 1 轮校色', meta: '<span class="ipg-dot t-blue"></span>可交付 ①' },
+      { icon: 'box', name: offers[1].name, tag: offers[1].type, to: 'evidence-input', desc: '小批量打样验证（10–50 件起）', meta: '<span class="ipg-dot t-green"></span>可交付 ②' },
+      { icon: 'chat', name: offers[2].name, tag: offers[2].type, to: 'decompose', desc: '定位、视觉与内容排期，按次咨询', meta: '<span class="ipg-dot t-purple"></span>可交付 ③' },
+      { icon: 'id', name: '我的「1」', tag: '定位', to: 'profile-edit',
+        desc: p.sentence || '还差一句 25 字以内的话', meta: `<span class="ipg-dot t-green"></span>${U.esc(p.sentence || '').length}/25 字<span class="ipg-sep">·</span>台阶 ${U.esc(p.stair || '1.0')}` },
+      { icon: 'link', name: '扫码看我的主页', tag: '二维码', to: 'settings',
+        desc: '4cm×4cm 二维码粘贴区（由学院联络人生成）', meta: `<span class="ipg-dot t-blue"></span>实测可扫 · 已核 ${p.qrVerified ? '是' : '待核'}` }
+    ];
+    return `
+      ${radarCard(state, six, tone)}
+      ${(IPM.views.dims && typeof IPM.views.dims.directionsBlock === 'function') ? IPM.views.dims.directionsBlock(state) : ''}
+
+      <div class="ipg-sec">证据库</div>
+      <div class="ipg-pinned">${pins.map(pinnedCard).join('')}</div>
+
+      ${entries()}
+
+      <div class="ipg-foot">
+        证据 ${(state.evidence || []).length} 条 · 材料 ${(state.assets || []).length} 件 · 台词 ${U.esc(p.testimony ? p.testimony.length : 0)} 句 ·
+        <button class="ipg-link" data-act="prof-export">导出我的档案 JSON</button>
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------ 作品 */
+  function worksTab(state, p) {
+    const assets = (state.assets || []).slice();
+    assets.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const list = assets.slice(0, 5);
+    const rows = list.length
+      ? list.map((a) => `<li>
+          <span class="ipg-feed-when">${U.esc(a.createdAt || a.ts || '—')}</span>
+          <span class="ipg-feed-what">${U.esc(a.name || a.key || '未命名材料')} · ${fmtSize(a.size)}</span>
+          <span class="ipg-tag">${U.esc(a.kind === 'image' ? '图片' : (a.mime || '文件').split('/')[0])}</span>
+        </li>`).join('')
+      : `<li><span class="ipg-feed-when">—</span><span class="ipg-feed-what">还没有上传作品；把你的第一件代表作传上来</span><span class="ipg-tag">待上传</span></li>
+         <li><span class="ipg-feed-when">—</span><span class="ipg-feed-what">${U.esc(p.workName || '（档案里的代表作）')}</span><span class="ipg-tag">档案</span></li>`;
+
+    return `
+      <div class="ipg-sec">最近 5 个作品<span class="ipg-sec-hint">来自你上传的材料与证据</span></div>
+      <ol class="ipg-feed ipg-works">${rows}</ol>
+
+      <section class="ipg-card ipg-upload">
+        <div class="ipg-card-hd">上传材料<span class="ipg-muted">图片 / PDF / 文档 / 视频都行</span></div>
+        <div class="ipg-up-body">
+          <label class="ipg-up-pick" for="pfFile">
+            ${ico('upload', 18)}
+            <span>选择文件（可多选）</span>
+          </label>
+          <input type="file" id="pfFile" multiple hidden
+            accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.zip,.mp4,.mov">
+          <input class="ipg-up-note" id="pfNote" placeholder="一句话说明这个材料（可选）">
+          <div class="ipg-up-row">
+            <span id="pfPicked" class="ipg-hint">未选择文件</span>
+            <button class="ipg-btn primary" data-act="prof-upload">上传</button>
+          </div>
+          <div class="ipg-hint">上传后会自动入证据柜（待核）并出现在上面的列表；同 Wi-Fi / 登录状态下还会同步到服务器。</div>
+        </div>
+      </section>
+
+      <div class="btn-row">
+        <a class="ipg-btn" href="#/materials">去材料库看全部 →</a>
+        <a class="ipg-btn" href="#/evidence">去证据柜 →</a>
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------ 档案 */
+  function archiveTab(state, p) {
+    const comp = P().completeness(p);
+    const rows = [
+      ['姓名', p.name], ['身份', p.role], ['学院 / 专业', [p.college, p.major].filter(Boolean).join(' · ')],
+      ['你是谁', p.q1], ['做什么', p.q2], ['怎么做', p.q3], ['能提供什么', p.q4], ['如何联系', p.q5],
+      ['代表作', p.workName], ['一句话', p.sentence], ['台阶', p.stair]
+    ];
+    return `
+      <div class="ipg-sec">档案摘要<span class="ipg-sec-hint">完整度 ${comp.pct}% · 必填未完成 ${comp.missing.length} 项</span></div>
+      <section class="ipg-card">
+        <div class="ipg-card-hd">存档字段</div>
+        <div class="ipg-kvs">
+          ${rows.map(([k, v]) => `<div class="ipg-kv"><span>${U.esc(k)}</span><b>${U.esc(v || '—')}</b></div>`).join('')}
+        </div>
+      </section>
+      <div class="btn-row">
+        <a class="ipg-btn primary" href="#/profile-edit">去填写 / 修改档案 →</a>
+        <button class="ipg-btn" data-act="prof-export">导出档案 JSON</button>
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------ 主视图 */
+  function render(state, param) {
+    const p = state.profile || P().seed();
+    const tab = param === 'works' ? 'works' : (param === 'archive' ? 'archive' : 'overview');
+    const comp = P().completeness(p);
+    const mat = P().materialStats(p);
+    const checks = P().selfChecks(p);
+    const reach = checks.filter((c) => c.ok).length;
+    const assetsCount = (state.assets || []).length;
+
+    const tabLink = (id, label, count) => `<a class="ipg-tab${tab === id ? ' on' : ''}"
+      href="${id === 'overview' ? '#/profile' : '#/profile/' + id}">${label}${count != null ? ` <span class="ipg-count">${count}</span>` : ''}</a>`;
+
+    return `<div class="view ipg-wrap">
+      <div class="ipg">
+        <div class="ipg-top">
+          <button class="ipg-icon-btn" data-act="go" data-view="profile-edit" title="编辑档案" aria-label="编辑档案">${ico('pen', 16)}</button>
+          <button class="ipg-icon-btn" data-act="prof-copy" title="分享 / 复制主页链接" aria-label="分享主页">${ico('share', 16)}</button>
+        </div>
+        <div class="ipg-cols">
+          <aside class="ipg-side">
+            ${avatar(p)}
+            <h1 class="ipg-name">${U.esc(p.name)}</h1>
+            <div class="ipg-handle">${U.esc(p.handle)}${p.ipId ? ` · ${U.esc(p.ipId)}` : ''}</div>
+            <p class="ipg-bio">${U.esc(p.q1 || '（还差一句“你是谁”）')}</p>
+            <ul class="ipg-meta">
+              <li>${ico('id', 15)}${U.esc(p.college || '未填学院')}${p.major ? ` · ${U.esc(p.major)}` : ''}</li>
+              <li>${ico('place', 15)}${U.esc(p.location || '未填所在地')}</li>
+              <li>${ico('mail', 15)}${U.esc(p.email || '未填邮箱')}</li>
+              <li>${ico('chat', 15)}微信 ${U.esc(p.wechat || '未填')}</li>
+            </ul>
+          </aside>
+
+          <main class="ipg-main">
+            <nav class="ipg-tabs">
+              ${tabLink('overview', '概览')}
+              ${tabLink('works', '作品', assetsCount || 6)}
+              ${tabLink('archive', '档案', P().flatFields().length)}
+            </nav>
+            ${tab === 'works' ? worksTab(state, p) : (tab === 'archive' ? archiveTab(state, p) : overview(state, p, comp, mat, checks, reach))}
+          </main>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ------------------------------------------------------------ 动作 */
+  IPM.registerView({
+    id: 'profile', title: 'IP 主页', short: '主页', icon: '我',
+    render: (state, param) => render(state, param),
+    mount(el) {
+      try {
+        const st = IPM.store.state;
+        const stt = IPM.onboardingStatus ? IPM.onboardingStatus(st) : null;
+        const needPrompt = stt && (!stt.evDone || !stt.sixDone || stt.aiIssues.length);
+        let shown = false;
+        try { shown = sessionStorage.getItem('ipm.readyPrompt') === '1'; } catch (e) { shown = false; }
+        if (needPrompt && !shown) {
+          try { sessionStorage.setItem('ipm.readyPrompt', '1'); } catch (e) { /* noop */ }
+          const rows = []
+            .concat(stt.evMiss.map((x) => ({ text: '证据输入缺少：' + x, view: 'evidence-input', label: '证据输入' })))
+            .concat(stt.checkMiss.map((x) => ({ text: x, view: 'evidence-input', label: '证据输入' })))
+            .concat(stt.sixMiss.map((x) => ({ text: '六维测量表缺少：' + x, view: 'sixdim-form', label: '六维测量表' })))
+            .concat(stt.aiIssues.map((x) => ({
+              text: x,
+              view: /^证据输入/.test(x) ? 'evidence-input' : 'sixdim-form',
+              label: /^证据输入/.test(x) ? '证据输入' : '六维测量表'
+            })));
+
+          /* 页面正中的卡片弹窗；每一条都是可点按钮，直接跳到对应板块 */
+          const mask = document.createElement('div');
+          mask.className = 'ipg-modal-mask';
+          mask.innerHTML = `<div class="ipg-modal" role="dialog" aria-modal="true" aria-label="待补齐信息">
+            <div class="ipg-modal-hd">
+              <div><b>还有 ${rows.length} 项没填好</b>
+                <div class="tiny dim">补齐、并且 AI 判定「有方向、有证据」后，方向建议才会生效。</div></div>
+              <button class="ipg-modal-x" data-close title="关闭">✕</button>
+            </div>
+            <div class="ipg-modal-bd">
+              <div class="ipg-modal-list">
+                ${rows.slice(0, 12).map((r) => `<button class="ipg-modal-item" data-act="go" data-view="${U.esc(r.view)}">
+                  <span>${U.esc(r.text)}</span><em>去${U.esc(r.label)} →</em>
+                </button>`).join('')}
+              </div>
+            </div>
+            <div class="ipg-modal-ft">
+              <button class="ipg-btn" data-act="go" data-view="evidence-input">去证据输入</button>
+              <button class="ipg-btn primary" data-act="go" data-view="sixdim-form">去六维测量表</button>
+              <button class="ipg-btn ghost" data-close>稍后再说</button>
+            </div>
+          </div>`;
+          document.body.appendChild(mask);
+          mask.addEventListener('click', (ev) => {
+            if (ev.target === mask) { mask.remove(); return; }
+            const hit = ev.target.closest && ev.target.closest('[data-close]');
+            if (hit) { mask.remove(); return; }
+            if (ev.target.closest && ev.target.closest('[data-act="go"]')) setTimeout(() => mask.remove(), 0);
+          });
+        }
+      } catch (e) { /* 弹窗失败不影响主页渲染 */ }
+      const input = document.getElementById('pfFile');
+      const picked = document.getElementById('pfPicked');
+      if (input && picked) {
+        input.addEventListener('change', () => {
+          const n = (input.files || []).length;
+          picked.textContent = n ? ('已选择 ' + n + ' 个文件') : '未选择文件';
+        });
+      }
+    },
+    actions: {
+      'prof-copy'(el, ctx) {
+        const p = ctx.state.profile || {};
+        const text = [p.name, p.q1, p.sentence, p.email].filter(Boolean).join(' · ');
+        const url = (typeof location !== 'undefined' ? location.href.split('#')[0] : '') + '#/profile';
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text + '  ' + url)
+              .then(() => ctx.toast('已复制主页信息（可粘贴到微信/邮件）', 'ok'),
+                () => ctx.toast('复制失败：浏览器不允许剪贴板', 'err'));
+          } else { throw new Error('no clipboard'); }
+        } catch (e) { ctx.toast('复制失败：' + e.message, 'err'); }
+      },
+      'prof-badge'(el, ctx) {
+        const id = ctx.data('id');
+        const b = ((ctx.state.profile || {}).achievements || []).find((x) => x.id === id);
+        if (!b) return;
+        ui.sheet({ title: '成就 · ' + b.label, body: `<p class="mb2">${U.esc(b.desc)}</p><div class="hint-box"><span class="k">口径</span><span>成就来自附件一的核验项与引导卡的三项自检，不靠自评。</span></div>` });
+      },
+      'prof-upload'(el, ctx) {
+        const input = document.getElementById('pfFile');
+        const files = input ? Array.prototype.slice.call(input.files || []) : [];
+        if (!files.length) { ctx.toast('先选择文件（可多选）', 'warn'); return { render: false }; }
+        const noteEl = document.getElementById('pfNote');
+        const note = (noteEl && noteEl.value || '').trim();
+        ctx.toast('正在上传 ' + files.length + ' 个文件…');
+        (async () => {
+          let ok = 0;
+          for (const f of files) {
+            try {
+              const rec = await IPM.assetdb.put(f, { name: f.name, mime: f.type });
+              const isImg = /^image\//.test(f.type || '');
+              IPM.store.patch((s) => {
+                s.assets = s.assets || [];
+                const ev = IPM.ledger.addEvidence(s, {
+                  module: 'materials', name: f.name, kind: isImg ? '图片' : '文件',
+                  note: note || 'IP 主页 · 作品上传', assets: [rec.key]
+                });
+                s.assets.push({
+                  key: rec.key, name: f.name, size: rec.size, mime: rec.mime || f.type,
+                  sha256: rec.sha256, digestMode: rec.digestMode, kind: isImg ? 'image' : 'file',
+                  evidenceId: ev.id, createdAt: U.ts()
+                });
+              });
+              ok++;
+            } catch (e) {
+              IPM.ui.toast('上传失败：' + (e && e.message || e), 'err');
+            }
+          }
+          if (input) input.value = '';
+          const picked = document.getElementById('pfPicked');
+          if (picked) picked.textContent = '未选择文件';
+          IPM.ui.toast('已上传 ' + ok + ' 个材料（已入证据柜待核）', 'ok');
+        })();
+        return { render: false };
+      },
+      'prof-export'(el, ctx) {
+        const p = ctx.state.profile || {};
+        const comp = P().completeness(p);
+        const pkg = {
+          system: 'IP-MEDIC · 个人 IP 档案（附件一结构）', generatedAt: U.ts(),
+          profile: p, completeness: comp, materialStats: P().materialStats(p), selfChecks: P().selfChecks(p)
+        };
+        IPM.ui.download('IP-档案-' + (p.name || 'me') + '-' + U.day() + '.json', JSON.stringify(pkg, null, 2));
+        ctx.toast('已导出个人档案（含完整度与三栏统计）', 'ok');
+      }
+    }
+  });
+})(typeof globalThis !== 'undefined' ? (globalThis.IPM = globalThis.IPM || {}) : (this.IPM = this.IPM || {}));

@@ -1,0 +1,105 @@
+/* ============================================================================
+   IP-MEDIC v2 · Design Tokens（浅色 App 视觉 · 2026-11 改版）
+   主背景 #f7f8fa · 卡片白 · 圆角 8/6 · 主色 #4a6cf7 · 系统字体栈
+   ========================================================================== */
+:root{
+  /* 画布与分隔 ------------------------------------------------------ */
+  --bg:        #0d1117;
+  --card:      #151b23;
+  --card-2:    #1c232c;
+  --line:      #30363d;
+  --line-2:    #21262d;
+  --line-3:    #3d444d;
+
+  /* 文本 ------------------------------------------------------------ */
+  --text:      #e6edf3;
+  --text-2:    #c9d1d9;
+  --muted:     #8b949e;
+  --muted-2:   #6e7681;
+  --on-ink:    #0d1117;
+
+  /* 主色（当前 tab 高亮 / 主按钮 / 链接）---------------------------- */
+  --accent:      #2f81f7;
+  --accent-2:    #58a6ff;
+  --accent-ink:  #79c0ff;
+  --accent-soft: rgba(56,139,253,.15);
+  --accent-soft-2: rgba(56,139,253,.18);
+
+  /* 语义色 ---------------------------------------------------------- */
+  --red:        #f85149;
+  --red-soft:   rgba(248,81,73,.14);
+  --red-soft-2: rgba(240,68,82,.12);
+  --amber:      #d29922;
+  --amber-soft: rgba(210,153,34,.16);
+  --amber-ink:  #e3b341;
+  --amber-soft-2: rgba(245,158,11,.14);
+  --green:      #3fb950;
+  --green-soft: rgba(63,185,80,.15);
+  --green-soft-2: rgba(34,176,125,.13);
+
+  /* 6 个「方向」淡色（浅蓝/浅绿/浅橙/浅紫/浅粉/浅灰）---------------- */
+  --c1: rgba(56,139,253,.14); --c1-ink: #79c0ff;
+  --c2: rgba(63,185,80,.14); --c2-ink: #56d364;
+  --c3: rgba(210,153,34,.15); --c3-ink: #e3b341;
+  --c4: rgba(163,113,247,.16); --c4-ink: #d2a8ff;
+  --c5: rgba(219,97,162,.16); --c5-ink: #ff9bce;
+  --c6: #1c232c; --c6-ink: #adbac7;
+
+  /* 8 个「任务」色（饱和度适中，可手动改）-------------------------- */
+  --t1: #58a6ff; --t2: #3fb950; --t3: #f0883e; --t4: #d29922;
+  --t5: #db61a2; --t6: #a371f7; --t7: #39c5cf; --t8: #768390;
+
+  /* 字体：系统字体栈（标题/正文统一；等宽仅用于 ID 与哈希）---------- */
+  --sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei',
+          'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font: var(--sans);
+  --serif: var(--sans);              /* 兼容旧变量：不再使用衬线体 */
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+
+  /* 圆角：卡片 8 · 色块 6 · 按钮 6 --------------------------------- */
+  --r:      6px;
+  --r-s:    6px;
+  --r-pill: 999px;
+
+  /* 阴影（极轻）--------------------------------------------------- */
+  --sh-1: 0 1px 0 rgba(31,35,40,.04);
+  --sh-2: 0 8px 24px rgba(140,149,159,.2);
+  --sh-3: 0 -8px 24px rgba(140,149,159,.2);
+
+  /* 间距与尺寸 ----------------------------------------------------- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 26px;
+  --tap: 44px;
+  --appbar-h: 52px;
+  --dock-h: 56px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --stage-max: 1080px;
+
+  /* GitHub Primer 浅色体系（2026-11 调整）-------------------------- */
+  --btn-primary:       #238636;
+  --btn-primary-hover: #2ea043;
+  --btn-bg:            #21262d;
+  --btn-bg-hover:      #30363d;
+  --btn-border:        rgba(240,246,252,.12);
+  --focus-ring:        rgba(88,166,255,.4);
+  --link:              #2f81f7;
+  --canvas-inset:      #151b23;
+
+  /* ---------------- 兼容旧变量名（视图 CSS 仍在用）---------------- */
+  --paper:      var(--bg);
+  --paper-2:    var(--card);
+  --paper-3:    #21262d;
+  --paper-line: var(--line);
+  --paper-line-2: var(--line-2);
+  --blue:       var(--accent);
+  --blue-2:     var(--accent-2);
+  --blue-pale:  var(--accent-soft);
+  --red-pale:   var(--red-soft);
+  --amber-pale: var(--amber-soft);
+  --green-pale: var(--green-soft);
+  --ink:        #010409;
+  --ink-2:      #161b22;
+  --ink-3:      #21262d;
+  --ink-line:   var(--line);
+  --on-ink-mut: #8b949e;
+  --on-ink-dim: #6e7681;
+}

@@ -1,0 +1,18 @@
+# IP-MEDIC · Netlify 配置（纯静态前端）
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/go"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/go/"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "no-store"

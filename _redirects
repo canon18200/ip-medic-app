@@ -1,0 +1,6 @@
+# IP-MEDIC · Netlify redirects
+# /go 短链：扫码入口，统一落到前端首页
+/go            /index.html        200
+/go/           /index.html        200
+# 注意：不要加 /* -> /index.html 的兜底，否则 /api/health 也会返回 200，
+# 前端会误以为有后端。保持 /api/* 返回 404，前端自动进入本机模式。

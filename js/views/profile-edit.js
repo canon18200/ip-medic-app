@@ -1,0 +1,166 @@
+/* ============================================================================
+   IP-MEDIC v2 · views/profile-edit.js — 档案采集表（附件一 + 引导卡）
+   一张表填完：基本信息 / 五问 / 代表作 / 素材三栏 + 他证 / 一句话与台阶 / 授权核验
+   ========================================================================== */
+(function (IPM) {
+  'use strict';
+  const U = IPM.util, ui = IPM.ui;
+  const P = () => IPM.data.profile;
+
+  function setPath(obj, path, val) {
+    const parts = String(path).split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const k = parts[i];
+      if (cur[k] == null || typeof cur[k] !== 'object') cur[k] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+      cur = cur[k];
+    }
+    cur[parts[parts.length - 1]] = val;
+  }
+
+  const BOOL_KEYS = ['authSigned', 'qrReady'];
+
+  function fieldRow(f, p) {
+    const v = p[f.key];
+    const label = `<span class="label">${U.esc(f.label)}${f.req ? '<b class="req">*</b>' : ''}<small>${U.esc(f.hint || '')}</small></span>`;
+    if (BOOL_KEYS.includes(f.key)) {
+      return `<div class="field pe-field"><span class="label">${U.esc(f.label)}<small>${U.esc(f.hint || '')}</small></span>
+        <button class="pe-check${v ? ' on' : ''}" data-act="prof-toggle" data-k="${U.esc(f.key)}">${v ? '✓ 已确认' : '未确认'}</button></div>`;
+    }
+    if (f.options) {
+      return `<div class="field pe-field">${label}${ui.select({ act: 'prof-set', data: `data-k="${U.esc(f.key)}"`, value: v || f.options[0], options: f.options })}</div>`;
+    }
+    if (f.max) {
+      const len = String(v || '').length;
+      return `<div class="field pe-field">${label}
+        <div class="pe-count ${len > f.max ? 'over' : ''}">${len} / ${f.max} 字</div>
+        ${ui.textarea({ act: 'prof-set', data: `data-k="${U.esc(f.key)}"`, value: v, rows: 2, placeholder: f.hint })}</div>`;
+    }
+    const long = ['q2', 'q3', 'q4', 'q5', 'workNote', 'common'].includes(f.key);
+    return `<div class="field pe-field">${label}${long
+      ? ui.textarea({ act: 'prof-set', data: `data-k="${U.esc(f.key)}"`, value: v, rows: 2, placeholder: f.hint })
+      : ui.input({ act: 'prof-set', data: `data-k="${U.esc(f.key)}"`, value: v, placeholder: f.hint })}</div>`;
+  }
+
+  function materialsBlock(p) {
+    const rows = (p.materials || []);
+    return `<div class="pe-mt">
+      <div class="pe-mt-hd">
+        <span>过去 12 个月真做完的事</span><span class="pe-mt-ck">比别人快</span><span>被要过</span><span>有证据</span><span>被要次数</span><span></span>
+      </div>
+      ${rows.map((r, i) => `<div class="pe-mt-row">
+        <input class="input" data-act="prof-set" data-k="materials.${i}.what" value="${U.esc(r.what || '')}" placeholder="只写做完的，不写参与过的">
+        <button class="pe-ck${r.fast ? ' on' : ''}" data-act="prof-toggle" data-k="materials.${i}.fast">${r.fast ? '✓' : ''}</button>
+        <button class="pe-ck${r.asked ? ' on' : ''}" data-act="prof-toggle" data-k="materials.${i}.asked">${r.asked ? '✓' : ''}</button>
+        <button class="pe-ck${r.proof ? ' on' : ''}" data-act="prof-toggle" data-k="materials.${i}.proof">${r.proof ? '✓' : ''}</button>
+        <input class="input pe-num" type="number" min="0" max="99" data-act="prof-set" data-k="materials.${i}.times" value="${U.esc(r.times || 0)}">
+        <button class="pe-del" data-act="prof-del-material" data-i="${i}" title="删除这一行">×</button>
+      </div>`).join('')}
+      <button class="btn ghost block mt2" data-act="prof-add-material">+ 再加一件事</button>
+    </div>`;
+  }
+
+  function testimonyBlock(p) {
+    const t = p.testimony || [];
+    return `<div class="pe-ty">
+      ${[0, 1, 2].map((i) => `<div class="pe-ty-row">
+        <input class="input" data-act="prof-set" data-k="testimony.${i}.who" value="${U.esc(t[i] ? t[i].who : '')}" placeholder="第 ${i + 1} 个人（工坊主 / 同学 / 老师）">
+        <input class="input" data-act="prof-set" data-k="testimony.${i}.text" value="${U.esc(t[i] ? t[i].text : '')}" placeholder="他/她原话：你觉得我最擅长做什么？">
+      </div>`).join('')}
+    </div>`;
+  }
+
+  function render(state) {
+    const p = state.profile || P().seed();
+    const comp = P().completeness(p);
+    const stakes = P().STAIRS;
+
+    const sections = P().SECTIONS.map((sec) => {
+      let body = '';
+      if (sec.id === 'material') {
+        body = materialsBlock(p) + testimonyBlock(p)
+          + fieldRow({ key: 'common', label: '三人共同提到的词', hint: '通常就是你的“1”', req: false }, p);
+      } else {
+        body = sec.fields.map((f) => fieldRow(f, p)).join('');
+      }
+      return ui.card({ title: sec.title, hint: sec.src, body });
+    }).join('');
+
+    return `<div class="view">
+      ${ui.head({
+      eyebrow: '档案 · PROFILE',
+      title: '填写我的个人 IP 档案',
+      sub: '按《个人 IP 最小档案模板》（附件一）与《定位工作坊引导卡》采集：一人一页，约 15 分钟，不必美化。',
+      right: `<a class="btn ghost" href="#/profile">← 回到主页</a>`
+    })}
+
+      <div class="card">
+        <div class="card-bd">
+          <div class="between">
+            <div><b>完整度 ${comp.pct}%</b> <span class="tiny dim">必填未完成 ${comp.missing.length} 项</span></div>
+            <span class="tiny dim">当前台阶：${U.esc(p.stair || '1.0')} —— ${U.esc(stakes[p.stair || '1.0'] || '')}</span>
+          </div>
+          <div class="bar mt2"><i style="width:${comp.pct}%"></i></div>
+          ${comp.missing.length ? `<div class="pe-missing">待补：${comp.missing.slice(0, 8).map((m) => `<span class="tag">${U.esc(m.label)}</span>`).join(' ')}</div>` : `<div class="pe-missing ok">必填项已齐，可以去主页看效果了。</div>`}
+        </div>
+      </div>
+
+      ${sections}
+
+      ${ui.hint('红线', '档案内容归你本人所有，可随时修改或撤回；学校只在授权范围内使用。AI 只做表达重构，不代写经历。', 'warn')}
+      <div class="btn-row">
+        ${ui.btn({ label: '保存（已自动写入本机）', act: 'prof-save', cls: 'primary' })}
+        ${ui.btn({ label: '导出档案 JSON', act: 'prof-export-edit', cls: 'ghost' })}
+        ${ui.btn({ label: '回到 IP 主页 →', act: 'go', data: 'data-view="profile"', cls: 'ghost' })}
+      </div>
+    </div>`;
+  }
+
+  IPM.registerView({
+    id: 'profile-edit', title: '档案采集', short: '编辑档案', icon: '档',
+    render: (state) => render(state),
+    inputs: {
+      'prof-set'(el, ctx) {
+        const k = ctx.data('k');
+        if (!k) return;
+        ctx.state.profile = ctx.state.profile || P().seed();
+        const val = el.type === 'number' ? Number(el.value) || 0 : el.value;
+        setPath(ctx.state.profile, k, val);
+        IPM.store.save();
+        return { render: false };
+      }
+    },
+    changes: { 'prof-set'() { return { render: true }; } },
+    actions: {
+      'prof-toggle'(el, ctx) {
+        const k = ctx.data('k');
+        if (!k) return;
+        const p = ctx.state.profile = ctx.state.profile || P().seed();
+        const cur = k.split('.').reduce((o, part) => (o == null ? o : o[part]), p);
+        setPath(p, k, !cur);
+        IPM.store.save();
+      },
+      'prof-add-material'(el, ctx) {
+        const p = ctx.state.profile = ctx.state.profile || P().seed();
+        p.materials = p.materials || [];
+        p.materials.push({ what: '', fast: false, asked: false, proof: false, times: 0 });
+        IPM.store.save();
+      },
+      'prof-del-material'(el, ctx) {
+        const i = Number(ctx.data('i'));
+        const p = ctx.state.profile = ctx.state.profile || P().seed();
+        if (p.materials && p.materials[i]) { p.materials.splice(i, 1); IPM.store.save(); }
+      },
+      'prof-save'(el, ctx) {
+        IPM.store.save();
+        ctx.toast('已保存到本机（localStorage）', 'ok');
+      },
+      'prof-export-edit'(el, ctx) {
+        const p = ctx.state.profile || {};
+        IPM.ui.download('IP-档案-' + (p.name || 'me') + '-' + U.day() + '.json',
+          JSON.stringify({ system: 'IP-MEDIC · 档案采集（附件一）', generatedAt: U.ts(), profile: p, completeness: P().completeness(p) }, null, 2));
+        ctx.toast('已导出档案 JSON', 'ok');
+      }
+    }
+  });
+})(typeof globalThis !== 'undefined' ? (globalThis.IPM = globalThis.IPM || {}) : (this.IPM = this.IPM || {}));
