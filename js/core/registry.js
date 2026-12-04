@@ -154,8 +154,7 @@
     }
     const rightEl = document.getElementById('abRight');
     if (rightEl) {
-      rightEl.innerHTML = `<span class="ab-chip${tone ? ' ' + tone : ''}">结论 <b>${U.esc(verdict.status)}</b></span>
-        <button class="ab-menu" data-act="drawer" aria-label="全部板块">⋯</button>`;
+      rightEl.innerHTML = `<button class="ab-menu" data-act="drawer" aria-label="全部板块">⋯</button>`;
     }
 
     /* 底部 Dock：4 个标签页 */

@@ -336,8 +336,8 @@
             ${checks.map((c, i) => {
       const key = ['restate', 'proof', 'give'][i];
       const manual = (p.selfCheck || {})[key];
-      const on = manual === undefined ? c.ok : !!manual;
-      return `<button class="ev-one-chk${on ? ' ok' : ''}" data-act="ev1-check" data-k="${key}" title="点击勾选 / 取消">
+      const on = !!manual;
+      return `<button class="ev-one-chk${on ? ' on' : ''}" data-act="ev1-check" data-k="${key}" title="点击勾选 / 取消">
                 <span class="ev-chk-box">${on ? '✓' : ''}</span>
                 <b>${U.esc(c.k)}</b><i>${U.esc(c.hint)}</i>
               </button>`;
@@ -685,11 +685,9 @@
       'ev1-check'(el, ctx) {
         const p = ensureProf(ctx);
         const k = ctx.data('k');
-        const checks = IPM.data.profile.selfChecks(p);
-        const idx = { restate: 0, proof: 1, give: 2 }[k];
-        const base = checks[idx] ? checks[idx].ok : false;
         p.selfCheck = p.selfCheck || {};
-        const cur = p.selfCheck[k] === undefined ? base : !!p.selfCheck[k];
+        /* 以「用户是否勾选」为准；不拿自动判断当初始态，避免第一次点击反而取消 */
+        const cur = p.selfCheck[k] === true;
         p.selfCheck[k] = !cur;
         if (el.classList) el.classList.remove('is-invalid');
         ctx.state.onboarding = ctx.state.onboarding || {};
