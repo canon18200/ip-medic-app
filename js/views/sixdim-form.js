@@ -110,10 +110,8 @@
         <div class="sdf-foot">
           <span class="sdf-miss">${missing.length ? '还差：' + missing.join('、') : '六个模块已填完'}</span>
           <span class="grow"></span>
-          ${ui.btn({ label: 'AI 检查填写是否有方向 / 证据', act: 'sdf-ai', cls: 'blue' })}
           ${ui.btn({ label: '保存六维测量表', act: 'sdf-save', cls: 'primary' })}
         </div>
-        <div id="sdfAiOut" class="sdf-aiout"></div>
         ${opts.gated ? '' : ui.hint('和注册页是同一份数据', '这里填的与注册时一致；改完保存即可，六维雷达会按新数据重算。')}
       </div>
     </section>`;
@@ -167,6 +165,27 @@
       },
       'sdf-save'(el, ctx) {
         const f = IPM.sixdimForm.data(ctx.state);
+        const MBTI = IPM.sixdimForm.MBTI;
+        const miss = [];
+        if (!f.avatarName) miss.push('① IP 形象：还没上传社交账号首页截图');
+        if (!String(f.interests || '').trim()) miss.push('② 兴趣：还没填写');
+        if (!String(f.skills || '').trim()) miss.push('③ 技能：还没填写');
+        MBTI.forEach((m, i) => { if (!(f.mbti || {})[m.id]) miss.push('④ 人格：第 ' + (i + 1) + ' 题还没选'); });
+        if (!String(f.resources || '').trim()) miss.push('⑤ 资源：还没填写');
+        if (!String(f.career || '').trim()) miss.push('⑥ 目标：职业目标还没填写');
+        if (!String(f.goal || '').trim()) miss.push('⑥ 目标：人生目标还没填写');
+        if (miss.length) {
+          ctx.toast('还有 ' + miss.length + ' 项没填完，先补齐再保存', 'warn');
+          ctx.sheet({
+            title: '还差 ' + miss.length + ' 项，先补完再保存',
+            body: `<div class="tiny dim mb2">六维测量表要求六个模块全部填写；下面这些还没完成：</div>
+              <ul class="dv-list bad">${miss.map((x) => '<li>' + U.esc(x) + '</li>').join('')}</ul>
+              <div class="btn-row mt3">
+                <button class="btn primary" data-act="close-sheet">知道了，继续填</button>
+              </div>`
+          });
+          return { render: false };
+        }
         const type = IPM.sixdimForm.mbtiType(f);
         ctx.state.sixdimForm.mbtiType = type;
         ctx.state.sixdimForm.savedAt = U.ts();
