@@ -42,6 +42,10 @@
       : ui.input({ act: 'prof-set', data: `data-k="${U.esc(f.key)}"`, value: v, placeholder: f.hint })}</div>`;
   }
 
+  /* 只保留：基本信息 / 五问 / 一件代表作；其余板块已按需求删除 */
+  const VISIBLE = ['base', 'five', 'work'];
+  const isFilled = (v) => (Array.isArray(v) ? v.length > 0 : (v === true ? true : (v != null && String(v).trim() !== '')));
+
   function completenessVisible(p, secs) {
     let done = 0, total = 0;
     const missing = [];
