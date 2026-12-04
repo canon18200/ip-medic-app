@@ -152,6 +152,8 @@
         if (p.materials && p.materials[i]) { p.materials.splice(i, 1); IPM.store.save(); }
       },
       'prof-save'(el, ctx) {
+        ctx.state.onboarding = ctx.state.onboarding || {};
+        ctx.state.onboarding.profileDone = true;
         IPM.store.save();
         ctx.toast('已保存到本机（localStorage）', 'ok');
       },

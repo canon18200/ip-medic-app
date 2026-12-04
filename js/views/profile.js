@@ -339,6 +339,7 @@
             + stt.aiIssues.filter((x) => /^证据输入/.test(x)).length;
           const sixCount = stt.sixMiss.length
             + stt.aiIssues.filter((x) => /^六维/.test(x)).length;
+          const profileCount = (stt.profileDone ? 0 : 1);
           const items = [];
           if (evCount > 0) items.push({
             view: 'evidence-input', label: '证据输入',
@@ -347,6 +348,10 @@
           if (sixCount > 0) items.push({
             view: 'sixdim-form', label: '六维测量表',
             desc: 'IP 形象 / 兴趣 / 技能 / 人格 / 资源 / 目标', count: sixCount
+          });
+          if (profileCount > 0) items.push({
+            view: 'profile-edit', label: '填写个人 IP 档案',
+            desc: '基本信息 / 一句话 / 素材三栏 / 授权核验', count: 1
           });
 
           const old = document.querySelector ? document.querySelector('.ipg-modal-mask') : null;
@@ -358,13 +363,13 @@
             mask.innerHTML = `<div class="ipg-modal ipg-modal--list" role="dialog" aria-modal="true" aria-label="待填写的页面">
               <div class="ipg-modal-hd">
                 <div><b>还有 ${items.length} 个页面没填完</b>
-                  <div class="tiny dim">填完并保存后，这一项会自动消失；两个都完成就不再弹出。</div></div>
+                  <div class="tiny dim">填完并保存后，这一项会自动消失；三个都完成就不再弹出。</div></div>
                 <button class="ipg-modal-x" data-close title="关闭">✕</button>
               </div>
               <div class="ipg-modal-bd">
                 <div class="ipg-modal-pages">
                   ${items.map((it) => `<button class="ipg-modal-page" data-act="go" data-view="${U.esc(it.view)}">
-                    <span class="ipg-modal-page-ic">${it.view === 'sixdim-form' ? '测' : '录'}</span>
+                    <span class="ipg-modal-page-ic">${it.view === 'sixdim-form' ? '测' : (it.view === 'profile-edit' ? '档' : '录')}</span>
                     <span class="ipg-modal-page-tx"><b>${U.esc(it.label)}</b><i>${U.esc(it.desc)}</i>
                       <em>还差 ${it.count} 项 · 去填写 →</em></span>
                   </button>`).join('')}

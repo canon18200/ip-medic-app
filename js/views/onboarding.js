@@ -185,8 +185,10 @@
 
     const evDone = !evMiss.length && !checkMiss.length;
     const sixDone = !sixMiss.length;
+    const profileDone = !!(o && o.profileDone);
+    const profileMiss = profileDone ? [] : ['填写并保存「我的个人 IP 档案」'];
     return {
-      evMiss, checkMiss, sixMiss, aiIssues,
+      evMiss, checkMiss, sixMiss, aiIssues, profileMiss, profileDone,
       evDone, sixDone,
       complete: evDone && sixDone && !aiIssues.length,
       ai: sixAi || ai.step2 || ai.step1 || null,
