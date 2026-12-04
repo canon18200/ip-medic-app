@@ -455,6 +455,28 @@
 
   function mountIngest(el) {
       const view = el.querySelector('.ev-view') || el;
+      /* 证据输入页：把历史已填内容同步到 onboarding，避免填完仍被首页提示 */
+      try {
+        if (document.getElementById('evText')) {
+          const st = IPM.store.state;
+          const p = st.profile || {};
+          const one = p.one || {};
+          st.onboarding = st.onboarding || {};
+          st.onboarding.evidence = st.onboarding.evidence || {};
+          st.onboarding.checks = st.onboarding.checks || {};
+          ['done', 'fast', 'asked', 'proof', 'times'].forEach((k) => {
+            if (!st.onboarding.evidence[k] && one[k]) st.onboarding.evidence[k] = one[k];
+          });
+          if (!st.onboarding.evidence.testimony && p.testimonyText) st.onboarding.evidence.testimony = p.testimonyText;
+          if (!st.onboarding.evidence.sentence && p.sentence) st.onboarding.evidence.sentence = p.sentence;
+          ['restate', 'proof', 'give'].forEach((k) => {
+            if (st.onboarding.checks[k] === undefined && p.selfCheck && p.selfCheck[k] !== undefined) {
+              st.onboarding.checks[k] = !!p.selfCheck[k];
+            }
+          });
+          IPM.store.save();
+        }
+      } catch (e) { /* 同步失败不影响页面 */ }
       const input = document.getElementById('evFile');
       const drop = document.getElementById('evDrop');
       const box = document.getElementById('evInput');
@@ -548,6 +570,10 @@
         const p = ensureProf(ctx);
         p.one = p.one || {};
         p.one[ctx.data('k')] = el.value;
+        /* 同步到注册/门禁用的 onboarding.evidence，填完首页就不再提示 */
+        ctx.state.onboarding = ctx.state.onboarding || {};
+        ctx.state.onboarding.evidence = ctx.state.onboarding.evidence || {};
+        ctx.state.onboarding.evidence[ctx.data('k')] = el.value;
         IPM.store.save();
         return { render: false };
       },
@@ -569,8 +595,22 @@
         return { render: false };
       },
       'ev1-common'(el, ctx) { ensureProf(ctx).common = el.value; IPM.store.save(); return { render: false }; },
-      'ev1-testimony'(el, ctx) { ensureProf(ctx).testimonyText = el.value; IPM.store.save(); return { render: false }; },
-      'ev1-sentence'(el, ctx) { ensureProf(ctx).sentence = el.value; IPM.store.save(); return { render: false }; }
+      'ev1-testimony'(el, ctx) {
+        ensureProf(ctx).testimonyText = el.value;
+        ctx.state.onboarding = ctx.state.onboarding || {};
+        ctx.state.onboarding.evidence = ctx.state.onboarding.evidence || {};
+        ctx.state.onboarding.evidence.testimony = el.value;
+        IPM.store.save();
+        return { render: false };
+      },
+      'ev1-sentence'(el, ctx) {
+        ensureProf(ctx).sentence = el.value;
+        ctx.state.onboarding = ctx.state.onboarding || {};
+        ctx.state.onboarding.evidence = ctx.state.onboarding.evidence || {};
+        ctx.state.onboarding.evidence.sentence = el.value;
+        IPM.store.save();
+        return { render: false };
+      }
     },
     actions: {
       'ev-voice'(el, ctx) {
@@ -618,13 +658,18 @@
             for (let i = e.resultIndex; i < e.results.length; i++) txt += e.results[i][0].transcript;
             if (ta) ta.value = (base ? base + ' ' : '') + txt;
             ctx.state.profile = ctx.state.profile || (IPM.data.profile.seed());
+            ctx.state.onboarding = ctx.state.onboarding || {};
+            ctx.state.onboarding.evidence = ctx.state.onboarding.evidence || {};
             if (k === 'testimony') {
               ctx.state.profile.testimonyText = ta ? ta.value : txt;
+              ctx.state.onboarding.evidence.testimony = ta ? ta.value : txt;
             } else if (k === 'sentence') {
               ctx.state.profile.sentence = ta ? ta.value : txt;
+              ctx.state.onboarding.evidence.sentence = ta ? ta.value : txt;
             } else {
               ctx.state.profile.one = ctx.state.profile.one || {};
               ctx.state.profile.one[k] = ta ? ta.value : txt;
+              ctx.state.onboarding.evidence[k] = ta ? ta.value : txt;
             }
             IPM.store.save();
           };
@@ -643,6 +688,9 @@
         p.selfCheck = p.selfCheck || {};
         const cur = p.selfCheck[k] === undefined ? base : !!p.selfCheck[k];
         p.selfCheck[k] = !cur;
+        ctx.state.onboarding = ctx.state.onboarding || {};
+        ctx.state.onboarding.checks = ctx.state.onboarding.checks || {};
+        ctx.state.onboarding.checks[k] = !cur;
         IPM.store.save();
       },
       'ev1-toggle'(el, ctx) {
