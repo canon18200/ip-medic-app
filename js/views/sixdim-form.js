@@ -79,7 +79,7 @@
           <div class="sdf-h"><b>④ 人格（4 道 MBTI）</b>
             <span class="tiny dim">凭第一反应选，不用想太久 · <a href="https://zhuanlan.zhihu.com/p/1911961592146396791" target="_blank" rel="noopener">参考题源</a></span></div>
           <div class="sdf-mbti">
-            ${MBTI.map((m) => `<div class="sdf-q">
+            ${MBTI.map((m) => `<div class="sdf-q" data-q="${m.id}">
               <div class="sdf-q-t">${U.esc(m.q)}</div>
               <div class="sdf-opts">
                 <button class="sdf-opt ${f.mbti[m.id] === m.aKey ? 'on' : ''}" data-act="sdf-mbti" data-q="${m.id}" data-k="${m.aKey}">A · ${U.esc(m.a)}</button>
@@ -151,31 +151,55 @@
       });
     },
     inputs: {
-      'sdf-interest'(el, ctx) { IPM.sixdimForm.data(ctx.state).interests = el.value; IPM.store.save(); return { render: false }; },
-      'sdf-skill'(el, ctx) { IPM.sixdimForm.data(ctx.state).skills = el.value; IPM.store.save(); return { render: false }; },
-      'sdf-resource'(el, ctx) { IPM.sixdimForm.data(ctx.state).resources = el.value; IPM.store.save(); return { render: false }; },
-      'sdf-career'(el, ctx) { IPM.sixdimForm.data(ctx.state).career = el.value; IPM.store.save(); return { render: false }; },
-      'sdf-goal'(el, ctx) { IPM.sixdimForm.data(ctx.state).goal = el.value; IPM.store.save(); return { render: false }; }
+      'sdf-interest'(el, ctx) {
+        el.classList.remove('is-invalid');
+ IPM.sixdimForm.data(ctx.state).interests = el.value; IPM.store.save(); return { render: false }; },
+      'sdf-skill'(el, ctx) {
+        el.classList.remove('is-invalid');
+ IPM.sixdimForm.data(ctx.state).skills = el.value; IPM.store.save(); return { render: false }; },
+      'sdf-resource'(el, ctx) {
+        el.classList.remove('is-invalid');
+ IPM.sixdimForm.data(ctx.state).resources = el.value; IPM.store.save(); return { render: false }; },
+      'sdf-career'(el, ctx) {
+        el.classList.remove('is-invalid');
+ IPM.sixdimForm.data(ctx.state).career = el.value; IPM.store.save(); return { render: false }; },
+      'sdf-goal'(el, ctx) {
+        el.classList.remove('is-invalid');
+ IPM.sixdimForm.data(ctx.state).goal = el.value; IPM.store.save(); return { render: false }; }
     },
     actions: {
       'sdf-mbti'(el, ctx) {
         const f = IPM.sixdimForm.data(ctx.state);
         f.mbti[el.getAttribute('data-q')] = el.getAttribute('data-k');
+        const q = el.closest && el.closest('.sdf-q');
+        if (q) q.classList.remove('is-invalid');
         IPM.store.save();
       },
       'sdf-save'(el, ctx) {
         const f = IPM.sixdimForm.data(ctx.state);
         const MBTI = IPM.sixdimForm.MBTI;
         const miss = [];
-        if (!f.avatarName) miss.push('① IP 形象：还没上传社交账号首页截图');
-        if (!String(f.interests || '').trim()) miss.push('② 兴趣：还没填写');
-        if (!String(f.skills || '').trim()) miss.push('③ 技能：还没填写');
-        MBTI.forEach((m, i) => { if (!(f.mbti || {})[m.id]) miss.push('④ 人格：第 ' + (i + 1) + ' 题还没选'); });
-        if (!String(f.resources || '').trim()) miss.push('⑤ 资源：还没填写');
-        if (!String(f.career || '').trim()) miss.push('⑥ 目标：职业目标还没填写');
-        if (!String(f.goal || '').trim()) miss.push('⑥ 目标：人生目标还没填写');
+        const lack = [];
+        if (!f.avatarName) { miss.push('① IP 形象：还没上传社交账号首页截图'); lack.push('#sdfAvatar'); }
+        if (!String(f.interests || '').trim()) { miss.push('② 兴趣：还没填写'); lack.push('[data-act="sdf-interest"]'); }
+        if (!String(f.skills || '').trim()) { miss.push('③ 技能：还没填写'); lack.push('[data-act="sdf-skill"]'); }
+        MBTI.forEach((m, i) => {
+          if (!(f.mbti || {})[m.id]) {
+            miss.push('④ 人格：第 ' + (i + 1) + ' 题还没选');
+            lack.push('.sdf-q[data-q="' + m.id + '"]');
+          }
+        });
+        if (!String(f.resources || '').trim()) { miss.push('⑤ 资源：还没填写'); lack.push('[data-act="sdf-resource"]'); }
+        if (!String(f.career || '').trim()) { miss.push('⑥ 目标：职业目标还没填写'); lack.push('[data-act="sdf-career"]'); }
+        if (!String(f.goal || '').trim()) { miss.push('⑥ 目标：人生目标还没填写'); lack.push('[data-act="sdf-goal"]'); }
         if (miss.length) {
-          ctx.toast('还有 ' + miss.length + ' 项没填完，先补齐再保存', 'warn');
+          document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+          lack.forEach((sel) => {
+            document.querySelectorAll(sel).forEach((el) => {
+              el.classList.add('is-invalid');
+              if (el.classList.contains('sdf-q')) el.classList.add('is-invalid');
+            });
+          });
           ctx.sheet({
             title: '还差 ' + miss.length + ' 项，先补完再保存',
             body: `<div class="tiny dim mb2">六维测量表要求六个模块全部填写；下面这些还没完成：</div>

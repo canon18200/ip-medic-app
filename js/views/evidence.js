@@ -567,6 +567,7 @@
     inputs: {
       'ev-compose-input'(el, ctx) { return { render: false }; },
       'ev1-one'(el, ctx) {
+        if (el.classList) el.classList.remove('is-invalid');
         const p = ensureProf(ctx);
         p.one = p.one || {};
         p.one[ctx.data('k')] = el.value;
@@ -596,6 +597,7 @@
       },
       'ev1-common'(el, ctx) { ensureProf(ctx).common = el.value; IPM.store.save(); return { render: false }; },
       'ev1-testimony'(el, ctx) {
+        if (el.classList) el.classList.remove('is-invalid');
         ensureProf(ctx).testimonyText = el.value;
         ctx.state.onboarding = ctx.state.onboarding || {};
         ctx.state.onboarding.evidence = ctx.state.onboarding.evidence || {};
@@ -604,6 +606,7 @@
         return { render: false };
       },
       'ev1-sentence'(el, ctx) {
+        if (el.classList) el.classList.remove('is-invalid');
         ensureProf(ctx).sentence = el.value;
         ctx.state.onboarding = ctx.state.onboarding || {};
         ctx.state.onboarding.evidence = ctx.state.onboarding.evidence || {};
@@ -688,6 +691,7 @@
         p.selfCheck = p.selfCheck || {};
         const cur = p.selfCheck[k] === undefined ? base : !!p.selfCheck[k];
         p.selfCheck[k] = !cur;
+        if (el.classList) el.classList.remove('is-invalid');
         ctx.state.onboarding = ctx.state.onboarding || {};
         ctx.state.onboarding.checks = ctx.state.onboarding.checks || {};
         ctx.state.onboarding.checks[k] = !cur;
@@ -717,6 +721,41 @@
         const text = ta ? String(ta.value || '').trim() : '';
         const p = st.profile || (IPM.data.profile && IPM.data.profile.seed()) || {};
         const one = p.one || {};
+        const checks = p.selfCheck || {};
+        const REQ = [
+          ['done', '① 过去 12 个月真做完的事', one.done],
+          ['fast', '② 我做什么比别人快 / 好', one.fast],
+          ['asked', '③ 有人主动找我要过什么', one.asked],
+          ['proof', '④ 能拿出什么证据', one.proof],
+          ['times', '⑤ 被找过几次', one.times],
+          ['testimony', '⑥ 他证（3 人原话）', p.testimonyText],
+          ['sentence', '⑦ 压成一句话', p.sentence]
+        ];
+        const miss = REQ.filter((x) => !String(x[2] || '').trim()).map((x) => x[1]);
+        if (!checks.restate) miss.push('自检：能复述');
+        if (!checks.proof) miss.push('自检：能举证');
+        if (!checks.give) miss.push('自检：有人愿意给');
+        if (miss.length) {
+          document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+          REQ.forEach(([k, label, val]) => {
+            if (String(val || '').trim()) return;
+            const box = document.getElementById('ev1-' + k);
+            if (box) box.classList.add('is-invalid');
+          });
+          [['restate', checks.restate], ['proof', checks.proof], ['give', checks.give]].forEach(([k, ok]) => {
+            if (!ok) {
+              const btn = document.querySelector('[data-act="ev1-check"][data-k="' + k + '"]');
+              if (btn) btn.classList.add('is-invalid');
+            }
+          });
+          ctx.sheet({
+            title: '还差 ' + miss.length + ' 项，先补完再提交',
+            body: `<div class="tiny dim mb2">红框标出的位置还没填：</div>
+              <ul class="dv-list bad">${miss.map((x) => '<li>' + U.esc(x) + '</li>').join('')}</ul>
+              <div class="btn-row mt3"><button class="btn primary" data-act="close-sheet">知道了，继续填</button></div>`
+          });
+          return { render: false };
+        }
         let n = 0;
         if (text) {
           IPM.ledger.addEvidence(st, {

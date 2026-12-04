@@ -452,3 +452,18 @@ td,th{ border-bottom:1px solid var(--line-2); }
 /* 弹层：确保可点（2026-11-26） */
 .sheet,.backdrop{pointer-events:auto}
 #sheetRoot:empty{display:none}
+
+
+/* 校验未填：红色描边 + 深红背景（2026-12-04） */
+.input.is-invalid, .textarea.is-invalid, select.input.is-invalid{
+  border-color: var(--red) !important;
+  background: rgba(248,81,73,.14) !important;
+  box-shadow: 0 0 0 1px rgba(248,81,73,.38) !important;
+}
+.input.is-invalid::placeholder, .textarea.is-invalid::placeholder{ color: rgba(248,81,73,.72); }
+.sdf-sec.is-invalid{ border-color: var(--red); background: rgba(248,81,73,.08); }
+.ev-one-chk.is-invalid{ border-color: var(--red); background: rgba(248,81,73,.13); }
+.ev-one-chk.is-invalid .ev-chk-box{ border-color: var(--red); }
+
+.sdf-q.is-invalid{ border:1px solid var(--red); background:rgba(248,81,73,.08);
+  border-radius:var(--r-s); padding:8px 10px; margin:0 -10px; }
