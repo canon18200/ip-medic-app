@@ -1,6 +1,6 @@
 /* ============================================================================
    IP-MEDIC v2 · views/profile-edit.js — 档案采集表（附件一 + 引导卡）
-   一张表填完：基本信息 / 五问 / 代表作 / 素材三栏 + 他证 / 一句话与台阶 / 授权核验
+   一张表填完：基本信息 / 五问 / 一件代表作（可上传图片）
    ========================================================================== */
 (function (IPM) {
   'use strict';
@@ -42,37 +42,6 @@
       : ui.input({ act: 'prof-set', data: `data-k="${U.esc(f.key)}"`, value: v, placeholder: f.hint })}</div>`;
   }
 
-  function materialsBlock(p) {
-    const rows = (p.materials || []);
-    return `<div class="pe-mt">
-      <div class="pe-mt-hd">
-        <span>过去 12 个月真做完的事</span><span class="pe-mt-ck">比别人快</span><span>被要过</span><span>有证据</span><span>被要次数</span><span></span>
-      </div>
-      ${rows.map((r, i) => `<div class="pe-mt-row">
-        <input class="input" data-act="prof-set" data-k="materials.${i}.what" value="${U.esc(r.what || '')}" placeholder="只写做完的，不写参与过的">
-        <button class="pe-ck${r.fast ? ' on' : ''}" data-act="prof-toggle" data-k="materials.${i}.fast">${r.fast ? '✓' : ''}</button>
-        <button class="pe-ck${r.asked ? ' on' : ''}" data-act="prof-toggle" data-k="materials.${i}.asked">${r.asked ? '✓' : ''}</button>
-        <button class="pe-ck${r.proof ? ' on' : ''}" data-act="prof-toggle" data-k="materials.${i}.proof">${r.proof ? '✓' : ''}</button>
-        <input class="input pe-num" type="number" min="0" max="99" data-act="prof-set" data-k="materials.${i}.times" value="${U.esc(r.times || 0)}">
-        <button class="pe-del" data-act="prof-del-material" data-i="${i}" title="删除这一行">×</button>
-      </div>`).join('')}
-      <button class="btn ghost block mt2" data-act="prof-add-material">+ 再加一件事</button>
-    </div>`;
-  }
-
-  function testimonyBlock(p) {
-    const t = p.testimony || [];
-    return `<div class="pe-ty">
-      ${[0, 1, 2].map((i) => `<div class="pe-ty-row">
-        <input class="input" data-act="prof-set" data-k="testimony.${i}.who" value="${U.esc(t[i] ? t[i].who : '')}" placeholder="第 ${i + 1} 个人（工坊主 / 同学 / 老师）">
-        <input class="input" data-act="prof-set" data-k="testimony.${i}.text" value="${U.esc(t[i] ? t[i].text : '')}" placeholder="他/她原话：你觉得我最擅长做什么？">
-      </div>`).join('')}
-    </div>`;
-  }
-
-  /* 只保留：基本信息 / 五问 / 一件代表作；其余板块已按需求删除 */
-  const VISIBLE = ['base', 'five', 'work'];
-  const isFilled = (v) => (Array.isArray(v) ? v.length > 0 : (v === true ? true : (v != null && String(v).trim() !== '')));
   function completenessVisible(p, secs) {
     let done = 0, total = 0;
     const missing = [];
