@@ -28,7 +28,7 @@
   }
 
   function mbtiType(f) {
-    return MBTI.map((m) => f.mbti[m.id] || '').join('');
+    return MBTI.map((m) => (f.mbti || {})[m.id] || '').join('');
   }
 
   function renderForm(state, opts) {

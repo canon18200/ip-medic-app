@@ -334,50 +334,53 @@
       try {
         const st = IPM.store.state;
         const stt = IPM.onboardingStatus ? IPM.onboardingStatus(st) : null;
-        const needPrompt = stt && (!stt.evDone || !stt.sixDone || stt.aiIssues.length);
-        let shown = false;
-        try { shown = sessionStorage.getItem('ipm.readyPrompt') === '1'; } catch (e) { shown = false; }
-        if (needPrompt && !shown) {
-          try { sessionStorage.setItem('ipm.readyPrompt', '1'); } catch (e) { /* noop */ }
-          const rows = []
-            .concat(stt.evMiss.map((x) => ({ text: '证据输入缺少：' + x, view: 'evidence-input', label: '证据输入' })))
-            .concat(stt.checkMiss.map((x) => ({ text: x, view: 'evidence-input', label: '证据输入' })))
-            .concat(stt.sixMiss.map((x) => ({ text: '六维测量表缺少：' + x, view: 'sixdim-form', label: '六维测量表' })))
-            .concat(stt.aiIssues.map((x) => ({
-              text: x,
-              view: /^证据输入/.test(x) ? 'evidence-input' : 'sixdim-form',
-              label: /^证据输入/.test(x) ? '证据输入' : '六维测量表'
-            })));
-
-          /* 页面正中的卡片弹窗；每一条都是可点按钮，直接跳到对应板块 */
-          const mask = document.createElement('div');
-          mask.className = 'ipg-modal-mask';
-          mask.innerHTML = `<div class="ipg-modal" role="dialog" aria-modal="true" aria-label="待补齐信息">
-            <div class="ipg-modal-hd">
-              <div><b>还有 ${rows.length} 项没填好</b>
-                <div class="tiny dim">补齐、并且 AI 判定「有方向、有证据」后，方向建议才会生效。</div></div>
-              <button class="ipg-modal-x" data-close title="关闭">✕</button>
-            </div>
-            <div class="ipg-modal-bd">
-              <div class="ipg-modal-list">
-                ${rows.slice(0, 12).map((r) => `<button class="ipg-modal-item" data-act="go" data-view="${U.esc(r.view)}">
-                  <span>${U.esc(r.text)}</span><em>去${U.esc(r.label)} →</em>
-                </button>`).join('')}
-              </div>
-            </div>
-            <div class="ipg-modal-ft">
-              <button class="ipg-btn" data-act="go" data-view="evidence-input">去证据输入</button>
-              <button class="ipg-btn primary" data-act="go" data-view="sixdim-form">去六维测量表</button>
-              <button class="ipg-btn ghost" data-close>稍后再说</button>
-            </div>
-          </div>`;
-          document.body.appendChild(mask);
-          mask.addEventListener('click', (ev) => {
-            if (ev.target === mask) { mask.remove(); return; }
-            const hit = ev.target.closest && ev.target.closest('[data-close]');
-            if (hit) { mask.remove(); return; }
-            if (ev.target.closest && ev.target.closest('[data-act="go"]')) setTimeout(() => mask.remove(), 0);
+        if (stt) {
+          const evCount = stt.evMiss.length + stt.checkMiss.length
+            + stt.aiIssues.filter((x) => /^证据输入/.test(x)).length;
+          const sixCount = stt.sixMiss.length
+            + stt.aiIssues.filter((x) => /^六维/.test(x)).length;
+          const items = [];
+          if (evCount > 0) items.push({
+            view: 'evidence-input', label: '证据输入',
+            desc: '五问 / 他证 / 一句话 / 三项自检', count: evCount
           });
+          if (sixCount > 0) items.push({
+            view: 'sixdim-form', label: '六维测量表',
+            desc: 'IP 形象 / 兴趣 / 技能 / 人格 / 资源 / 目标', count: sixCount
+          });
+
+          const old = document.querySelector ? document.querySelector('.ipg-modal-mask') : null;
+          if (old) old.remove();
+
+          if (items.length) {
+            const mask = document.createElement('div');
+            mask.className = 'ipg-modal-mask';
+            mask.innerHTML = `<div class="ipg-modal ipg-modal--list" role="dialog" aria-modal="true" aria-label="待填写的页面">
+              <div class="ipg-modal-hd">
+                <div><b>还有 ${items.length} 个页面没填完</b>
+                  <div class="tiny dim">填完并保存后，这一项会自动消失；两个都完成就不再弹出。</div></div>
+                <button class="ipg-modal-x" data-close title="关闭">✕</button>
+              </div>
+              <div class="ipg-modal-bd">
+                <div class="ipg-modal-pages">
+                  ${items.map((it) => `<button class="ipg-modal-page" data-act="go" data-view="${U.esc(it.view)}">
+                    <span class="ipg-modal-page-ic">${it.view === 'sixdim-form' ? '测' : '录'}</span>
+                    <span class="ipg-modal-page-tx"><b>${U.esc(it.label)}</b><i>${U.esc(it.desc)}</i>
+                      <em>还差 ${it.count} 项 · 去填写 →</em></span>
+                  </button>`).join('')}
+                </div>
+              </div>
+              <div class="ipg-modal-ft">
+                <button class="ipg-btn ghost" data-close>稍后再说</button>
+              </div>
+            </div>`;
+            document.body.appendChild(mask);
+            mask.addEventListener('click', (ev) => {
+              if (ev.target === mask) { mask.remove(); return; }
+              if (ev.target.closest && ev.target.closest('[data-close]')) { mask.remove(); return; }
+              if (ev.target.closest && ev.target.closest('[data-act="go"]')) setTimeout(() => mask.remove(), 0);
+            });
+          }
         }
       } catch (e) { /* 弹窗失败不影响主页渲染 */ }
       const input = document.getElementById('pfFile');
