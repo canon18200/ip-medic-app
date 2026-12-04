@@ -70,19 +70,38 @@
     </div>`;
   }
 
+  /* 只保留：基本信息 / 五问 / 一件代表作；其余板块已按需求删除 */
+  const VISIBLE = ['base', 'five', 'work'];
+  const isFilled = (v) => (Array.isArray(v) ? v.length > 0 : (v === true ? true : (v != null && String(v).trim() !== '')));
+  function completenessVisible(p, secs) {
+    let done = 0, total = 0;
+    const missing = [];
+    secs.forEach((sec) => sec.fields.forEach((f) => {
+      total += f.w || 1;
+      if (isFilled(p ? p[f.key] : null)) done += f.w || 1;
+      else if (f.req) missing.push({ key: f.key, label: f.label });
+    }));
+    return { pct: total ? Math.round((done / total) * 100) : 0, done, total, missing };
+  }
+
+  function workUploadBlock(state) {
+    const n = (state.assets || []).filter((a) => a && a.kind === 'work').length;
+    return `<div class="pe-work-up mt3">
+      <button class="btn ghost" data-act="prof-work-pick">📎 上传代表作图片</button>
+      <input type="file" id="peWorkFile" accept="image/*" hidden>
+      <span class="tiny dim">${n ? '已上传 ' + n + ' 张（已入证据柜·待核）' : '上传作品截图 / 现场照片（JPG / PNG）'}</span>
+    </div>`;
+  }
+
   function render(state) {
     const p = state.profile || P().seed();
-    const comp = P().completeness(p);
+    const secs = P().SECTIONS.filter((sec) => VISIBLE.includes(sec.id));
+    const comp = completenessVisible(p, secs);
     const stakes = P().STAIRS;
 
-    const sections = P().SECTIONS.map((sec) => {
-      let body = '';
-      if (sec.id === 'material') {
-        body = materialsBlock(p) + testimonyBlock(p)
-          + fieldRow({ key: 'common', label: '三人共同提到的词', hint: '通常就是你的“1”', req: false }, p);
-      } else {
-        body = sec.fields.map((f) => fieldRow(f, p)).join('');
-      }
+    const sections = secs.map((sec) => {
+      let body = sec.fields.map((f) => fieldRow(f, p)).join('');
+      if (sec.id === 'work') body += workUploadBlock(state);
       return ui.card({ title: sec.title, hint: sec.src, body });
     }).join('');
 
@@ -119,6 +138,31 @@
   IPM.registerView({
     id: 'profile-edit', title: '档案采集', short: '编辑档案', icon: '档',
     render: (state) => render(state),
+    mount(el, state) {
+      const input = document.getElementById('peWorkFile');
+      if (!input) return;
+      input.addEventListener('change', async () => {
+        const file = (input.files || [])[0];
+        if (!file) return;
+        try {
+          const rec = await IPM.assetdb.put(file, { name: file.name, mime: file.type });
+          IPM.store.patch((st) => {
+            const entry = IPM.ledger.addEvidence(st, {
+              module: 'materials', name: '代表作图片：' + file.name, kind: '作品材料',
+              dim: 'visual', note: '档案 · 一件代表作 上传', assets: [rec.key]
+            });
+            st.assets = st.assets || [];
+            st.assets.push({
+              key: rec.key, name: file.name, size: rec.size, mime: file.type || rec.mime,
+              sha256: rec.sha256, evidenceId: entry.id, kind: 'work'
+            });
+          });
+          IPM.ui.toast('代表作图片已上传，并记入证据柜（待核）', 'ok');
+          IPM.app.render();
+        } catch (e) { IPM.ui.toast('上传失败：' + (e && e.message || e), 'err'); }
+        input.value = '';
+      });
+    },
     inputs: {
       'prof-set'(el, ctx) {
         const k = ctx.data('k');
@@ -132,6 +176,10 @@
     },
     changes: { 'prof-set'() { return { render: true }; } },
     actions: {
+      'prof-work-pick'(el, ctx) {
+        const input = document.getElementById('peWorkFile');
+        if (input) input.click();
+      },
       'prof-toggle'(el, ctx) {
         const k = ctx.data('k');
         if (!k) return;
