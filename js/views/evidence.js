@@ -346,8 +346,7 @@
         </div>
 
         <div class="between mt3">
-          <span class="help">边填边存（与「IP 主页 / 填写档案」是同一份数据）</span>
-          ${ui.btn({ label: '去完整档案页 →', act: 'go', data: 'data-view="profile-edit"', cls: 'ghost' })}
+          <span class="help">边填边存；整页填完点下方「提交」，会把全部信息记入证据柜。</span>
         </div>
       </div>
     </section>`;
@@ -399,15 +398,13 @@
   function composerBlock() {
     return `<section class="ev-input" id="evInput">
   <div class="ev-input-hd">
-    <b>录入今天的第一步</b>
-    <span class="ev-input-hint">写一句话 / 说一句话 / 拖一张图，都会进证据柜</span>
+    <b>录入你的代表作</b>
+    <span class="ev-input-hint">写清作品、交付与结果，保存后进入证据柜（待核）</span>
   </div>
   <textarea class="textarea ev-input-ta" id="evText" data-act="ev-compose-input"
     rows="3" placeholder="例：10 月给掐丝珐琅工坊做了 12 套纹样再设计，主理人当场选了 4 套打样"></textarea>
   <div class="ev-input-bar">
-    <button class="btn" data-act="ev-voice" id="evVoice">🎙 语音输入</button>
     <button class="btn" data-act="ev-pick-file">📎 上传文件</button>
-    <span class="ev-drop" id="evDrop">也可以把图片 / 文件直接拖到这里</span>
     <span class="grow"></span>
     <button class="btn primary" data-act="ev-compose-save">记入证据柜</button>
   </div>
@@ -666,6 +663,43 @@
         const i = Number(ctx.data('i'));
         if (p.materials && p.materials[i]) { p.materials.splice(i, 1); IPM.store.save(); }
       },
+      'ev-submit-all'(el, ctx) {
+        const st = ctx.state;
+        const ta = document.getElementById('evText');
+        const text = ta ? String(ta.value || '').trim() : '';
+        const p = st.profile || (IPM.data.profile && IPM.data.profile.seed()) || {};
+        const one = p.one || {};
+        let n = 0;
+        if (text) {
+          IPM.ledger.addEvidence(st, {
+            module: 'evidence', name: text.slice(0, 28), kind: '作品材料', dim: 'visual',
+            note: text, content: { type: '文字', name: text.slice(0, 28), note: text }
+          });
+          n += 1;
+        }
+        const rows = [
+          ['过去 12 个月真做完的事', one.done],
+          ['做起来比别人快 / 好的事', one.fast],
+          ['有人主动找我要过什么', one.asked],
+          ['能拿出什么证据', one.proof],
+          ['被找过几次', one.times],
+          ['他证（3 人原话）', p.testimonyText],
+          ['压成一句话', p.sentence]
+        ].filter((x) => String(x[1] || '').trim());
+        if (rows.length) {
+          const note = rows.map((x) => x[0] + '：' + x[1]).join('\n');
+          IPM.ledger.addEvidence(st, {
+            module: 'profile', name: '我的「1」· 五问 / 他证 / 一句话', kind: '档案',
+            note, content: { type: '档案', name: '我的「1」', note }
+          });
+          n += 1;
+        }
+        if (!n) { ctx.toast('还没有可提交的内容：先写代表作或填写我的「1」', 'warn'); return { render: false }; }
+        IPM.store.save();
+        ctx.toast('已提交 ' + n + ' 条到证据柜（待核）', 'ok');
+        ctx.go('evidence', '');
+        return { render: false };
+      },
       'ev-compose-save'(el, ctx) {
         const ta = document.getElementById('evText');
         const text = ta ? ta.value.trim() : '';
@@ -847,6 +881,10 @@
       })}
         ${composerBlock()}
         ${oneBoard(state)}
+        <div class="ev-submit-row">
+          <button class="btn primary ev-submit-btn" data-act="ev-submit-all">提交</button>
+          <span class="help">把「代表作」与「我的 1」的全部信息一次性记入证据柜（待核，只追加）。</span>
+        </div>
       </div>`;
     },
     mount: mountIngest,
