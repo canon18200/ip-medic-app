@@ -9,44 +9,89 @@
 
   /* ------------------------------------------------------------ 机会点数据 */
   const FIELDS = [
-    { id: 'local', name: '本地生活（小店 / 文旅）', need: 86, comp: 58, deliv: 82, fit: 88,
-      why: '你能直接进店拍、当天出片；需求真实、决策链短' },
-    { id: 'heritage', name: '非遗 / 手作数字化', need: 72, comp: 34, deliv: 76, fit: 92,
-      why: '供给稀缺、有机构预算；你的纹样再设计正好对口' },
-    { id: 'edu', name: '校园培训 / 课程内容', need: 78, comp: 66, deliv: 70, fit: 64,
-      why: '需求稳定、复购高；但同质化竞争大，要靠结果说话' },
-    { id: 'brand', name: '品牌视觉外包', need: 70, comp: 78, deliv: 74, fit: 58,
-      why: '单价高、要求也高；需要 2–3 个品牌案例才谈得下来' },
-    { id: 'ai', name: 'AI 工具教学 / 工作流', need: 82, comp: 72, deliv: 66, fit: 50,
-      why: '热度高但变化快；适合做副线，不适合做主线' },
-    { id: 'gov', name: '政务 / 校园宣传片', need: 66, comp: 60, deliv: 70, fit: 62,
-      why: '预算稳、周期长；需要一个可信主体背书' }
+    { id: 'heritage', name: '非遗 / 手作数字化', need: 72, comp: 34, deliv: 76,
+      kws: ['非遗', '手作', '纹样', '传统', '工艺', '匠', '漆', '陶', '织'],
+      why: '供给稀缺、有机构预算；素材本身就是内容' },
+    { id: 'content', name: '短视频 / 内容账号', need: 88, comp: 74, deliv: 82,
+      kws: ['短视频', '视频', '内容', '账号', '小红书', '抖音', 'B站', '拍摄', '剪辑', 'vlog'],
+      why: '需求真实、起量快；但要持续产出与稳定人设' },
+    { id: 'local', name: '本地生活（小店 / 文旅）', need: 86, comp: 58, deliv: 80,
+      kws: ['本地', '小店', '文旅', '探店', '门店', '商家', '绵阳', '景区', '民宿'],
+      why: '能直接进店拍、当天出片；决策链短' },
+    { id: 'brand', name: '品牌视觉外包', need: 70, comp: 78, deliv: 74,
+      kws: ['品牌', '视觉', '设计', '包装', 'logo', '海报', 'VI', '主视觉'],
+      why: '单价高、要求也高；需要 2–3 个品牌案例' },
+    { id: 'edu', name: '校园培训 / 课程内容', need: 78, comp: 66, deliv: 70,
+      kws: ['教学', '课程', '培训', '学生', '知识', '讲义', '辅导', '讲课'],
+      why: '需求稳定、复购高；同质化竞争大' },
+    { id: 'game', name: '游戏内容 / 策划解说', need: 80, comp: 62, deliv: 66,
+      kws: ['游戏', '策划', '电竞', '二次元', '攻略', '解说', '测评', '玩法'],
+      why: '兴趣浓度高、社区活跃；变现靠内容与接单' },
+    { id: 'ai', name: 'AI 工具教学 / 工作流', need: 82, comp: 72, deliv: 66,
+      kws: ['AI', '工具', '工作流', '效率', '自动化', '提示词', '模型', '生成'],
+      why: '热度高但变化快；适合做副线' },
+    { id: 'gov', name: '政务 / 校园宣传片', need: 66, comp: 60, deliv: 70,
+      kws: ['政务', '宣传片', '政府', '学校', '学院', '机构', '活动', '汇报'],
+      why: '预算稳、周期长；需要可信主体背书' }
   ];
 
-  const score = (f) => Math.round(f.need * 0.3 + (100 - f.comp) * 0.2 + f.deliv * 0.2 + f.fit * 0.3);
+  function opportunityList(state, text) {
+    const f = state.sixdimForm || {};
+    const six = (() => { try { return IPM.engine.sixdim.analyzeAll(state); } catch (e) { return null; } })();
+    const readOf = (id) => {
+      const d = six && (six.dims || []).find((x) => x.dim.id === id);
+      return d ? (d.read || 0) : 0;
+    };
+    const corpus = [
+      text, (f.interests || ''), (f.skills || ''), (f.resources || ''),
+      (f.career || ''), (f.goal || ''), (f.avatarName || '')
+    ].join(' ').toLowerCase();
+    const DIM_BOOST = {
+      heritage: readOf('interest'), content: readOf('ability'), local: readOf('capital'),
+      brand: readOf('visual'), edu: readOf('ability'), game: readOf('interest'),
+      ai: readOf('ability'), gov: readOf('capital')
+    };
+    const list = FIELDS.map((x) => {
+      const matched = x.kws.filter((k) => corpus.indexOf(String(k).toLowerCase()) >= 0);
+      const base = matched.length ? Math.min(94, 50 + matched.length * 12) : 22;
+      const fit = Math.max(10, Math.min(98, Math.round(base + (DIM_BOOST[x.id] || 0) * 5)));
+      const s = Math.round(x.need * 0.3 + (100 - x.comp) * 0.2 + x.deliv * 0.2 + fit * 0.3);
+      return Object.assign({}, x, {
+        fit, s, matched,
+        why: matched.length
+          ? '与拆解材料中的「' + matched.slice(0, 3).join('、') + '」直接相关'
+          : '材料里没出现相关关键词，匹配度偏低'
+      });
+    }).sort((a, b) => b.s - a.s);
+    return list;
+  }
 
-  function opportunityBlock(state) {
-    const list = FIELDS.map((f) => ({ ...f, s: score(f) })).sort((x, y) => y.s - x.s);
+  function opportunityBlock(state, text, files) {
+    const list = opportunityList(state, text).slice(0, 6);
+    const fileNames = (files || []).map((x) => x && x.name).filter(Boolean);
+    const source = [String(text || '').trim() ? '拆解描述' : '', fileNames.length ? fileNames.length + ' 份材料' : '']
+      .filter(Boolean).join(' + ') || '六维填写';
     return `<section class="card dv-opp-wrap">
       <div class="card-hd">
         <h3>机会点</h3>
-        <span class="hint">需求 30% · 竞争（越低越好）20% · 可交付 20% · 证据匹配 30%</span>
+        <span class="hint">按本次拆解内容计算 · 依据：${U.esc(source)}</span>
       </div>
       <div class="card-bd">
         <div class="grid2">
-          ${list.map((f, i) => `<section class="card dv-opp">
+          ${list.map((x, i) => `<section class="card dv-opp">
             <div class="between">
-              <b>${i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : ''}${U.esc(f.name)}</b>
-              <span class="dv-opp-s">${f.s}</span>
+              <b>${i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : ''}${U.esc(x.name)}</b>
+              <span class="dv-opp-s">${x.s}</span>
             </div>
             <div class="dv-opp-bars">
-              ${[['需求', f.need], ['竞争（越低越好）', 100 - f.comp], ['可交付', f.deliv], ['证据匹配', f.fit]].map(([k, v]) => `
+              ${[['需求', x.need], ['竞争（越低越好）', 100 - x.comp], ['可交付', x.deliv], ['证据匹配', x.fit]].map(([k, v]) => `
                 <div class="dv-bar"><span>${k}</span><div class="bar"><i style="width:${v}%"></i></div><em>${v}</em></div>`).join('')}
             </div>
-            <div class="dv-opp-why">${U.esc(f.why)}</div>
+            <div class="dv-opp-why">${U.esc(x.why)}</div>
+            ${x.matched.length ? `<div class="dv-opp-kw">匹配：${x.matched.slice(0, 4).map((k) => `<span>${U.esc(k)}</span>`).join('')}</div>` : ''}
           </section>`).join('')}
         </div>
-        ${ui.hint('怎么用', '先做「证据匹配」最高的那个领域，用 1 次小交付换 1 条真实证据；再回头改「机会点」评分。')}
+        ${ui.hint('怎么用', '机会点来自本次拆解材料中的关键词 + 你的六维填写，不是固定数据；材料越具体，排序越准。先做「证据匹配」最高的领域，用 1 次小交付换 1 条真实证据。')}
       </div>
     </section>`;
   }
@@ -161,7 +206,7 @@
         </div>
       </section>
 
-      ${opportunityBlock(state)}` : ''}
+      ${opportunityBlock(state, v.text, v.files)}` : ''}
     </div>`;
   }
 

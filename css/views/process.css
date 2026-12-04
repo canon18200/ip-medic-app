@@ -256,3 +256,8 @@
 .dv-idx-a.t-red{ border-top-color:#f85149; } .dv-idx-a.t-green{ border-top-color:#3fb950; }
 .dv-idx-a.t-purple{ border-top-color:#a371f7; } .dv-idx-a.t-amber{ border-top-color:#d29922; }
 @media (max-width:760px){ .dv-idx{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+
+/* 拆解机会点：材料关键词（2026-12-04） */
+.dv-opp-kw{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; font-size:10.5px; color:var(--muted); }
+.dv-opp-kw span{ padding:1px 7px; border-radius:999px; background:var(--accent-soft); color:var(--accent-ink); }

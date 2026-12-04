@@ -348,7 +348,6 @@
 
       ${homeRadar(state, six, v, tone)}
       ${homeDirections(state, six)}
-      ${homeConclusion(state, six, v, tone)}
       ${homeDimCards(six)}
 
       ${ui.hint('红线', 'AI 只做表达重构与诊断，不代写人设与经历（P-AI-01）；证据只追加、不可篡改（P-EV-01）；标红未清零不得推进（P-FB-03）。', 'warn')}
