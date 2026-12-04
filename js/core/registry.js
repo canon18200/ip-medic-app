@@ -232,6 +232,15 @@
   function render() {
     let r = parseHash();
     const stGate = IPM.store.state;
+    /* 截图 / 演示参数：?ob=done 跳过注册门禁；?ob=step2 直接看注册第二步 */
+    try {
+      const q = (typeof location !== 'undefined' && location.search) || '';
+      if (q.indexOf('ob=') >= 0 && stGate && stGate.onboarding) {
+        if (q.indexOf('ob=done') >= 0) { stGate.onboarding.done = true; stGate.onboarding.required = false; }
+        if (q.indexOf('ob=step2') >= 0) { stGate.onboarding.done = false; stGate.onboarding.required = true; stGate.onboarding.step = 2; }
+        if (q.indexOf('ob=step1') >= 0) { stGate.onboarding.done = false; stGate.onboarding.required = true; stGate.onboarding.step = 1; }
+      }
+    } catch (e) { /* noop */ }
     if (views.onboarding && stGate && stGate.onboarding && stGate.onboarding.required === true && stGate.onboarding.done === false && r.id !== 'onboarding') {
       r = { id: 'onboarding', param: '', raw: ['onboarding'] };
       if (typeof location !== 'undefined' && location.hash !== '#/onboarding') location.hash = '#/onboarding';

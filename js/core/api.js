@@ -96,6 +96,9 @@
           } else {
             let skip = '';
             try { skip = sessionStorage.getItem('ipm.skipLogin') || ''; } catch (e) { /* noop */ }
+      try {
+        if (typeof location !== 'undefined' && /[?&]login=skip/.test(location.search || '')) skip = '1';
+      } catch (e) { /* noop */ }
             if (!skip) loginSheet();
             statusChip();
           }
@@ -219,11 +222,20 @@
   /* ---------------------------------------------------- DeepSeek 判定接口
      浏览器先走本机后端代理 /api/ai/judge（同源、不暴露 key）；
      静态托管（Netlify）没有后端时直连 DeepSeek；都失败时退化为本地规则判定。 */
+  /* 学校 OpenAI 兼容网关（2026-12-04 切换）；可在页面注入 window.__IPM_AI__ 覆盖 */
+  const AI_DEFAULT = {
+    base: 'https://mcai.mycc.edu.cn/v1',
+    key: 'sk_NO7c8Rg1Vqz7B-8s114Bos2FBUIWJPXZbsfOWwRVkAuvp3Ud',
+    model: 'deepseek-v4.1-flash',
+    fallbackModel: 'deepseek-v4-flash-0731'
+  };
+  const AI_CFG = Object.assign({}, AI_DEFAULT,
+    (typeof window !== 'undefined' && window.__IPM_AI__) || {});
   const DEEPSEEK = {
-    key: 'sk-4e76a503251e4cddb607495374972c40',
-    model: 'deepseek-flash',
-    fallbackModel: 'deepseek-chat',
-    url: 'https://api.deepseek.com/chat/completions'
+    key: AI_CFG.key,
+    model: AI_CFG.model,
+    fallbackModel: AI_CFG.fallbackModel,
+    url: String(AI_CFG.base || '').replace(/\/$/, '') + '/chat/completions'
   };
   const AI_SYS = '你是严格的个人 IP 教练。只判断两件事：1) 有没有方向：明确的对象、领域、目标或服务对象；2) 有没有证据：可核验的事实、作品、数据、交易、截图或可打开的材料。只输出 JSON 对象：{"direction":true/false,"evidence":true/false,"ok":true/false,"reasons":["用中文指出缺什么，最多3条"],"advice":"一句可执行的补法"}。若没有方向或没有证据，ok 必须为 false。不要评价人，不要编造。';
   function aiNormalize(obj, source) {

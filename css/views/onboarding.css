@@ -70,3 +70,9 @@ body.onb-mode #stage { padding-bottom: 32px; }
   .onb-step span{ display:none; }
   .sdf-opts{ grid-template-columns:1fr; }
 }
+
+
+/* 注册第 1 步：字段标题与提示分行，避免长提示挤在同一行（2026-12-02） */
+.onb .field > .label{ display:flex; flex-direction:column; gap:3px; }
+.onb .field > .label > small{ display:block; font-size:11px; color:var(--muted); line-height:1.5; }
+.onb .field{ margin-bottom:12px; }
