@@ -31,6 +31,7 @@
         { id: 'dims', label: '体检', views: ['dims'], alias: ['dim'] },
         { id: 'decompose', label: '拆解', views: ['decompose-review'] },
         { id: 'plan', label: '规划', views: ['plan'] },
+        { id: 'collection', label: 'IP 集合', views: ['collection', 'public'] },
       ]
     },
   ];
@@ -38,7 +39,7 @@
   /* 多视图板块里，每个视图的二级标签文案 */
   const VIEW_LABEL = {
     profile: 'IP 主页',
-    'decompose-review': '已有 IP', plan: '规划',
+    'decompose-review': '已有 IP', plan: '规划', collection: 'IP 集合', public: '公开主页',
     'evidence-input': '证据输入', 'sixdim-form': '六维测量表',
     studio: 'AIGC 工坊', collab: '征集组队',
     fourbody: '四体门禁', workflow: '六周流程', failure: '失败报告'

@@ -241,9 +241,40 @@
     return { status, reasons, six, metrics: m, stage: (state.fourbody && state.fourbody.stage) || 'personal' };
   }
 
+  /* 六维雷达融合分：每个维度 = 作品有效性 40% + 信息数量 30% + 信息质量 30%
+     有效性：已核证据占比、是否挂素材、是否含图片/视频
+     数量：该维度证据条数 + 绑定素材数
+     质量：该维度填写完整度 + 读数 */
+  function radarScores(state) {
+    const six = (() => { try { return IPM.engine.sixdim.analyzeAll(state); } catch (e) { return null; } })();
+    const evAll = (state && state.evidence) || [];
+    const assets = (state && state.assets) || [];
+    const clamp = (n) => Math.max(0, Math.min(100, Math.round(n)));
+    const dims = ((six && six.dims) || []).map((x) => {
+      const id = x.dim.id;
+      const ev = evAll.filter((e) => e.dim === id);
+      const verified = ev.filter((e) => e.status === '已核').length;
+      const linked = assets.filter((a) => ev.some((e) => e.id === a.evidenceId));
+      const media = linked.filter((a) => /^image\//i.test(a.mime || '') || /^video\//i.test(a.mime || ''));
+      const quantity = clamp(ev.length * 12 + linked.length * 8 + (x.completeness >= 100 ? 10 : 0));
+      const validity = ev.length
+        ? clamp((verified / ev.length) * 70 + Math.min(linked.length, 3) / 3 * 20 + (media.length ? 10 : 0))
+        : 0;
+      const quality = clamp((x.completeness || 0) * 0.6 + ((x.read || 0) / 5) * 100 * 0.4);
+      const composite = clamp(validity * 0.4 + quantity * 0.3 + quality * 0.3);
+      return {
+        id, name: x.dim.name, status: x.status, completeness: x.completeness, read: x.read,
+        evCount: ev.length, verified, linked: linked.length, media: media.length,
+        validity, quantity, quality, composite
+      };
+    });
+    const overall = dims.length ? clamp(dims.reduce((a, x) => a + x.composite, 0) / dims.length) : 0;
+    return { dims, overall };
+  }
+
   IPM.engine.metrics = {
     FORMULA, MATERIAL_CATS, IDX_BANDS, STAGES, GATE_DEFS,
     idiotIndex, materialRatio, revisit, repurchase, failureClosure, fourMetrics,
-    gateFacts, gate, gates, globalVerdict
+    gateFacts, gate, gates, globalVerdict, radarScores
   };
 })(typeof globalThis !== 'undefined' ? (globalThis.IPM = globalThis.IPM || {}) : (this.IPM = this.IPM || {}));

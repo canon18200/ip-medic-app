@@ -58,30 +58,41 @@
 
   /* 六维雷达（从体检页移过来；每个维度可点进 #/dim/<id>） */
   function radarCard(state, six, tone) {
-    const items = six.dims.map((x) => ({
-      label: (x.dim.name || '').replace('IP 形象', 'IP形象'),
-      value: x.completeness,
-      tone: x.status === 'red' ? 'red' : x.status === 'amber' ? 'amber' : 'green',
-      link: '#/dim/' + x.dim.id
-    }));
-    const legend = six.dims.map((x) => `<a class="ipg-rad-lg" href="#/dim/${x.dim.id}">
+    const rs = (IPM.engine.metrics && IPM.engine.metrics.radarScores)
+      ? IPM.engine.metrics.radarScores(state) : { dims: [], overall: six.completeness };
+    const rmap = {};
+    rs.dims.forEach((m) => { rmap[m.id] = m; });
+    const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
+    const items = six.dims.map((x) => {
+      const m = metricOf(x.dim.id);
+      return {
+        label: (x.dim.name || '').replace('IP 形象', 'IP形象'),
+        value: m.composite,
+        tone: x.status === 'red' ? 'red' : x.status === 'amber' ? 'amber' : 'green',
+        link: '#/dim/' + x.dim.id
+      };
+    });
+    const legend = six.dims.map((x) => {
+      const m = metricOf(x.dim.id);
+      return `<a class="ipg-rad-lg" href="#/dim/${x.dim.id}">
       <span class="ipg-dot ${x.status === 'red' ? 't-red' : x.status === 'amber' ? 't-amber' : 't-green'}"></span>
       <span class="ipg-rad-lg-tx"><b>${U.esc(x.dim.name)}</b>
-        <i class="ipg-rad-info">${U.esc((U.dimBrief && U.dimBrief(state, x.dim.id)) || '')}</i></span>
-      <em>${x.completeness}%</em>
-    </a>`).join('');
+        <i class="ipg-rad-info">有效性 ${m.validity} · 数量 ${m.quantity} · 质量 ${m.quality}</i></span>
+      <em>${m.composite}%</em>
+    </a>`;
+    }).join('');
     return `<section class="ipg-card ipg-radar t-${tone || 'blue'}" id="ipgRadar">
-      <div class="ipg-card-hd">六维雷达 · 证据充实度
-        <span class="ipg-muted">${six.satReq}/${six.totalReq} 项要求 · 点维度进入工作台</span></div>
+      <div class="ipg-card-hd">六维雷达 · 作品融合分
+        <span class="ipg-muted">有效性 40% · 数量 30% · 质量 30% · 点维度进入工作台</span></div>
       <div class="ipg-radar-top">
         ${ui.badge(six.status || '观察', tone || 'blue')}
-        <b class="ipg-radar-num">${six.completeness}<small>%</small></b>
-        <span class="ipg-radar-lb">证据充实度</span>
+        <b class="ipg-radar-num">${rs.overall}<small>%</small></b>
+        <span class="ipg-radar-lb">六维融合分</span>
         <span class="ipg-radar-chip">标红 <b>${six.reds.length}</b></span>
         <span class="ipg-radar-chip">黄码 <b>${six.ambers.length}</b></span>
         <span class="ipg-radar-chip">已核 <b>${six.evidenceCount}</b></span>
       </div>
-      <div class="ipg-radar-svg">${ui.radar(items, 300, { label: '六维证据充实度雷达（可点击）' })}</div>
+      <div class="ipg-radar-svg">${ui.radar(items, 300, { label: '六维作品融合分雷达（可点击）' })}</div>
       <div class="ipg-rad-legs">${legend}</div>
     </section>`;
   }
@@ -136,6 +147,7 @@
       ['体检', 'dims', '六维工作台'], ['拆解', 'decompose-review', '已有 IP 拆解 · 报告 · 机会点'],
       ['证据输入', 'evidence-input', '文字 / 语音 / 拖图 / 上传'], ['证据柜', 'evidence', '只追加哈希链'],
       ['规划', 'plan', '按方向生成 IP 打造规划'],
+      ['IP 集合', 'collection', '运动 / 兴趣 / 技能 / 娱乐 / 生活'],
       ['六维测量表', 'sixdim-form', '六个模块 + AI 分析'],
       ['材料', 'materials', '作品与文件'], ['空间', 'storage', '本机存储与备份'],
       ['注册流程', 'onboarding', '两步：证据输入 → 六维测量表'],

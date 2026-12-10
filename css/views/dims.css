@@ -277,3 +277,6 @@
 .dims-dir-go{ background:var(--accent); color:#fff; padding:6px 12px; border-radius:6px;
   text-decoration:none; font-size:11.5px; font-weight:600; white-space:nowrap; align-self:center; }
 .dims-dir-go:hover{ background:#1f6fe0; color:#fff; }
+
+/* 六维雷达：三指标图例（2026-12-10） */
+.dims-lg-m{ display:block; font-style:normal; font-size:10px; color:var(--dim); margin-top:2px; }

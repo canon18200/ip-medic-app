@@ -29,30 +29,36 @@
 
   /* ① 首屏：雷达 + 结论徽标 + 充实度 + 标红黄码 + 六维图例 ----------------- */
   function homeRadar(state, six, v, tone) {
+    const rs = (IPM.engine.metrics && IPM.engine.metrics.radarScores)
+      ? IPM.engine.metrics.radarScores(state) : { dims: [], overall: six.completeness };
+    const rmap = {};
+    rs.dims.forEach((m) => { rmap[m.id] = m; });
+    const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
     const items = six.dims.map((x) => ({
-      label: shortDim(x.dim.name), value: x.completeness, tone: DIM_TONE[x.status]
+      label: shortDim(x.dim.name), value: metricOf(x.dim.id).composite, tone: DIM_TONE[x.status]
     }));
     return `<section class="card dims-radar-card tone-${tone}" aria-label="六维雷达与检测结论">
       <div class="card-hd">
-        <h3>六维雷达 · 证据充实度</h3>
-        <span class="hint">${six.satReq}/${six.totalReq} 项要求</span>
+        <h3>六维雷达 · 作品融合分</h3>
+        <span class="hint">有效性 40% · 数量 30% · 质量 30%</span>
       </div>
       <div class="card-bd">
         <div class="dims-badges">
           ${ui.badge(v.status, tone)}
-          <span class="dims-badge-num">${six.completeness}<small>%</small></span>
-          <span class="dims-badge-l">证据充实度</span>
+          <span class="dims-badge-num">${rs.overall}<small>%</small></span>
+          <span class="dims-badge-l">六维融合分</span>
           <span class="dims-chip">标红 <b>${six.reds.length}</b></span>
           <span class="dims-chip">黄码 <b>${six.ambers.length}</b></span>
           <span class="dims-chip">已核 <b>${six.evidenceCount}</b></span>
         </div>
-        <div class="dim-radar-wrap">${ui.radar(items, 250, { label: '六维证据充实度雷达' })}</div>
+        <div class="dim-radar-wrap">${ui.radar(items, 250, { label: '六维作品融合分雷达' })}</div>
         <div class="dims-legend">
           ${six.dims.map((x) => `<a class="dims-lg" href="#/dim/${x.dim.id}" title="${U.attr(x.dim.name)}">
             <span class="dot ${dotTone(x.status)}"></span>
             <span class="dims-lg-n">${U.esc(shortDim(x.dim.name))}</span>
             <i class="dims-lg-i">${U.esc((U.dimBrief && U.dimBrief(state, x.dim.id)) || '')}</i>
-            <b>${x.completeness}%</b>
+            <i class="dims-lg-m">有效性 ${metricOf(x.dim.id).validity} · 数量 ${metricOf(x.dim.id).quantity} · 质量 ${metricOf(x.dim.id).quality}</i>
+            <b>${metricOf(x.dim.id).composite}%</b>
           </a>`).join('')}
         </div>
         <div class="dims-radar-note">
