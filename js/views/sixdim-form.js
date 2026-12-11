@@ -72,6 +72,12 @@
         <div class="sdf-sec ${f.skills.trim() ? 'ok' : ''}">
           <div class="sdf-h"><b>③ 技能</b><span class="tiny dim">写 2–3 个你最擅长的技能（能交付、能举证）</span></div>
           ${ui.textarea({ act: 'sdf-skill', rows: 2, value: f.skills, placeholder: '例：纹样再设计、短视频拍摄剪辑、AI 出图工作流' })}
+          <div class="sdf-up">
+            <button class="btn ghost" data-act="sdf-skill-upload">📎 上传技能作品 / 文件</button>
+            <input type="file" id="sdfSkillFile" hidden multiple
+              accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.zip,.mp4,.mov">
+            <span class="tiny dim">${(() => { const n = (state.evidence || []).filter((e) => e.module === 'sixdim' && e.dim === 'ability' && e.kind === '作品材料').length; return n ? ('已上传 ' + n + ' 份，已同步到证据柜（待核）') : '上传作品/文件，同步存入证据柜（待核）'; })()}</span>
+          </div>
         </div>
 
         <!-- ④ 人格 -->
@@ -133,21 +139,55 @@
     },
     mount(el) {
       const input = document.getElementById('sdfFile');
-      if (!input) return;
-      input.addEventListener('change', async () => {
-        const file = (input.files || [])[0];
-        if (!file) return;
-        try {
-          const rec = await IPM.assetdb.put(file, { name: file.name, mime: file.type });
-          IPM.store.patch((s) => {
-            s.sixdimForm = s.sixdimForm || {};
-            s.sixdimForm.avatarKey = rec.key;
-            s.sixdimForm.avatarName = file.name;
-            s.sixdimForm.avatarSha = rec.sha256;
-          });
-          IPM.ui.toast('首页截图已上传', 'ok');
-        } catch (e) { IPM.ui.toast('上传失败：' + (e && e.message || e), 'err'); }
-        if (input) input.value = '';
+      if (input) {
+        input.addEventListener('change', async () => {
+          const file = (input.files || [])[0];
+          if (!file) return;
+          try {
+            const rec = await IPM.assetdb.put(file, { name: file.name, mime: file.type });
+            IPM.store.patch((s) => {
+              s.sixdimForm = s.sixdimForm || {};
+              s.sixdimForm.avatarKey = rec.key;
+              s.sixdimForm.avatarName = file.name;
+              s.sixdimForm.avatarSha = rec.sha256;
+            });
+            IPM.ui.toast('首页截图已上传', 'ok');
+          } catch (e) { IPM.ui.toast('上传失败：' + (e && e.message || e), 'err'); }
+          input.value = '';
+        });
+      }
+      const skill = document.getElementById('sdfSkillFile');
+      if (!skill) return;
+      skill.addEventListener('change', async () => {
+        const files = Array.from(skill.files || []);
+        if (!files.length) return;
+        let ok = 0;
+        for (const f of files) {
+          try {
+            const rec = await IPM.assetdb.put(f, { name: f.name, mime: f.type });
+            const isImg = /^image\//.test(f.type || '');
+            const isVid = /^video\//.test(f.type || '');
+            IPM.store.patch((s) => {
+              const entry = IPM.ledger.addEvidence(s, {
+                module: 'sixdim', dim: 'ability', name: '技能材料：' + f.name,
+                kind: '作品材料', note: '六维测量表 · 技能 上传' + (isVid ? ' · 视频' : isImg ? ' · 图片' : ''),
+                assets: [rec.key]
+              });
+              s.assets = s.assets || [];
+              s.assets.push({
+                key: rec.key, name: f.name, size: rec.size, mime: f.type || rec.mime,
+                sha256: rec.sha256, evidenceId: entry.id,
+                kind: isImg ? 'image' : (isVid ? 'video' : 'file')
+              });
+            });
+            ok += 1;
+          } catch (e) { IPM.ui.toast('上传失败：' + (e && e.message || e), 'err'); }
+        }
+        if (ok) {
+          IPM.ui.toast('已上传 ' + ok + ' 个技能文件，并同步到证据柜（待核）', 'ok');
+          IPM.app.render();
+        }
+        skill.value = '';
       });
     },
     inputs: {
@@ -168,6 +208,10 @@
  IPM.sixdimForm.data(ctx.state).goal = el.value; IPM.store.save(); return { render: false }; }
     },
     actions: {
+      'sdf-skill-upload'() {
+        const input = document.getElementById('sdfSkillFile');
+        if (input) input.click();
+      },
       'sdf-mbti'(el, ctx) {
         const f = IPM.sixdimForm.data(ctx.state);
         f.mbti[el.getAttribute('data-q')] = el.getAttribute('data-k');

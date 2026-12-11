@@ -467,3 +467,25 @@ td,th{ border-bottom:1px solid var(--line-2); }
 
 .sdf-q.is-invalid{ border:1px solid var(--red); background:rgba(248,81,73,.08);
   border-radius:var(--r-s); padding:8px 10px; margin:0 -10px; }
+
+
+/* 六维雷达读图规则（2026-12-11） */
+.radar-rules{ flex:1 1 210px; min-width:190px; border:1px solid var(--line); border-radius:var(--r-m);
+  background:var(--card-2); padding:11px 12px; font-size:11px; color:var(--muted); }
+.rr-hd{ font-size:11.5px; font-weight:600; color:var(--text); margin-bottom:8px; }
+.rr-row{ display:flex; gap:8px; align-items:flex-start; margin-bottom:7px; }
+.rr-lb{ flex:0 0 74px; color:var(--muted); font-size:10.5px; line-height:1.7; }
+.rr-items{ display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; }
+.rr-items i{ font-style:normal; font-size:10px; color:var(--dim); }
+.rr-dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+.rr-dot.red{ background:#f85149; } .rr-dot.amber{ background:#d29922; } .rr-dot.green{ background:#3fb950; }
+.rr-size{ display:inline-block; width:var(--r); height:var(--r); border-radius:50%;
+  background:var(--accent); opacity:.85; vertical-align:middle; }
+.rr-shape{ display:inline-block; width:9px; height:9px; background:var(--accent); opacity:.9; }
+.rr-shape.tri{ clip-path:polygon(50% 0,100% 100%,0 100%); }
+.rr-shape.sq{ border-radius:1px; }
+.rr-shape.st5{ clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.rr-shape.st6{ clip-path:polygon(50% 0%,75% 13%,100% 50%,75% 87%,50% 100%,25% 87%,0% 50%,25% 13%); }
+.rr-note{ margin-top:6px; font-size:10px; color:var(--dim); line-height:1.6; }
+.dim-radar-flex{ display:flex; gap:14px; align-items:center; }
+@media (max-width:640px){ .dim-radar-flex{ flex-direction:column; align-items:stretch; } }

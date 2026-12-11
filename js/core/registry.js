@@ -229,6 +229,8 @@
   }
 
   function render() {
+    /* 切换页面时清掉主页弹窗遮罩，避免带走 */
+    try { document.querySelectorAll('.ipg-modal-mask').forEach((el) => el.remove()); } catch (e) { /* noop */ }
     let r = parseHash();
     const stGate = IPM.store.state;
     /* 截图 / 演示参数：?ob=done 跳过注册门禁；?ob=step2 直接看注册第二步 */

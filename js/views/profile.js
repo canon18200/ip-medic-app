@@ -63,12 +63,18 @@
     const rmap = {};
     rs.dims.forEach((m) => { rmap[m.id] = m; });
     const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
+    const toneOf = (v) => (v < 31 ? 'red' : v < 71 ? 'amber' : 'green');
+    const markerOf = (q) => (q < 31 ? 'triangle' : q < 61 ? 'square' : q < 81 ? 'star5' : 'star6');
+    const radiusOf = (n) => 2.6 + (Number(n) || 0) / 100 * 5.2;
     const items = six.dims.map((x) => {
       const m = metricOf(x.dim.id);
       return {
         label: (x.dim.name || '').replace('IP 形象', 'IP形象'),
         value: m.composite,
-        tone: x.status === 'red' ? 'red' : x.status === 'amber' ? 'amber' : 'green',
+        tone: toneOf(m.validity),
+        marker: markerOf(m.quality),
+        radius: radiusOf(m.quantity),
+        tip: '有效性 ' + m.validity + ' · 数量 ' + m.quantity + ' · 质量 ' + m.quality,
         link: '#/dim/' + x.dim.id
       };
     });
@@ -92,7 +98,10 @@
         <span class="ipg-radar-chip">黄码 <b>${six.ambers.length}</b></span>
         <span class="ipg-radar-chip">已核 <b>${six.evidenceCount}</b></span>
       </div>
-      <div class="ipg-radar-svg">${ui.radar(items, 300, { label: '六维作品融合分雷达（可点击）' })}</div>
+      <div class="dim-radar-flex">
+        <div class="ipg-radar-svg">${ui.radar(items, 300, { label: '六维作品融合分雷达（可点击）' })}</div>
+        ${ui.radarRules()}
+      </div>
       <div class="ipg-rad-legs">${legend}</div>
     </section>`;
   }
@@ -217,34 +226,77 @@
       ${radarCard(state, six, tone)}
       ${(IPM.views.dims && typeof IPM.views.dims.directionsBlock === 'function') ? IPM.views.dims.directionsBlock(state) : ''}
 
-      <div class="ipg-sec">证据库</div>
-      <div class="ipg-pinned">${pins.map(pinnedCard).join('')}</div>
-
-      ${entries()}
-
       <div class="ipg-foot">
         证据 ${(state.evidence || []).length} 条 · 材料 ${(state.assets || []).length} 件 · 台词 ${U.esc(p.testimony ? p.testimony.length : 0)} 句 ·
         <button class="ipg-link" data-act="prof-export">导出我的档案 JSON</button>
       </div>`;
   }
 
-  /* ------------------------------------------------------------ 作品 */
+  /* ------------------------------------------------------------ 作品（证据柜） */
+  const WORK_DIMS = { visual: 'IP 形象', interest: '兴趣', ability: '技能', persona: '人格', capital: '资源', potential: '目标' };
+
+  function recMedia(state, rec) {
+    return (state.assets || []).filter((a) => a && a.evidenceId === rec.id
+      && (a.kind === 'image' || /^video\//i.test(a.mime || '')));
+  }
+  function workFeed(state) {
+    const ev = (state.evidence || []).slice();
+    ev.sort((a, b) => String(b.ts || '').localeCompare(String(a.ts || '')));
+    return ev.map((rec) => {
+      const media = recMedia(state, rec);
+      return { rec, media, isVid: media.length ? /^video\//i.test(media[0].mime || '') : false };
+    });
+  }
+  function hydrateMedia(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-ak]').forEach(async (el) => {
+      try {
+        const blob = await IPM.assetdb.get(el.getAttribute('data-ak'));
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        if (el.getAttribute('data-kind') === 'video') {
+          const v = document.createElement('video');
+          v.src = url; v.muted = true; v.playsInline = true; v.controls = true;
+          el.appendChild(v);
+        } else {
+          const img = new Image();
+          img.src = url; img.alt = el.getAttribute('data-title') || '';
+          el.appendChild(img);
+        }
+      } catch (e) { /* 文件读不到时保留占位 */ }
+    });
+  }
+
   function worksTab(state, p) {
-    const assets = (state.assets || []).slice();
-    assets.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-    const list = assets.slice(0, 5);
-    const rows = list.length
-      ? list.map((a) => `<li>
-          <span class="ipg-feed-when">${U.esc(a.createdAt || a.ts || '—')}</span>
-          <span class="ipg-feed-what">${U.esc(a.name || a.key || '未命名材料')} · ${fmtSize(a.size)}</span>
-          <span class="ipg-tag">${U.esc(a.kind === 'image' ? '图片' : (a.mime || '文件').split('/')[0])}</span>
-        </li>`).join('')
-      : `<li><span class="ipg-feed-when">—</span><span class="ipg-feed-what">还没有上传作品；把你的第一件代表作传上来</span><span class="ipg-tag">待上传</span></li>
-         <li><span class="ipg-feed-when">—</span><span class="ipg-feed-what">${U.esc(p.workName || '（档案里的代表作）')}</span><span class="ipg-tag">档案</span></li>`;
+    const items = workFeed(state);
+    const mediaItems = items.filter((x) => x.media.length);
+    const textItems = items.filter((x) => !x.media.length);
+    const cards = mediaItems.map(({ rec, media, isVid }) => {
+      const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
+      return `<a class="xg-card" href="#/work/${U.esc(rec.id)}">
+        <span class="xg-cover" data-ak="${U.esc(media[0].key)}" data-kind="${isVid ? 'video' : 'image'}"
+          data-title="${U.attr(rec.name || '')}">
+          <span class="xg-seq mono">#${U.esc(String(seq))}</span>
+          <span class="xg-kind">${isVid ? '▶ 视频' : '图片'}</span>
+        </span>
+        <span class="xg-bd">
+          <b>${U.esc(rec.name || '未命名作品')}</b>
+          <i>${U.esc(String(rec.note || '').slice(0, 60) || '证据柜里的作品')}</i>
+          <em>${U.esc(WORK_DIMS[rec.dim] || rec.dim || '—')} · ${U.esc(rec.status || '待核')}</em>
+        </span>
+      </a>`;
+    }).join('');
+    const rows = textItems.map(({ rec }) => `<a class="wk-text-row" href="#/work/${U.esc(rec.id)}">
+        <span class="wk-when">${U.esc((rec.ts || '').slice(0, 10))}</span>
+        <b>${U.esc(rec.name || '未命名证据')}</b>
+        <em>${U.esc(WORK_DIMS[rec.dim] || rec.dim || '文字')}</em>
+      </a>`).join('');
 
     return `
-      <div class="ipg-sec">最近 5 个作品<span class="ipg-sec-hint">来自你上传的材料与证据</span></div>
-      <ol class="ipg-feed ipg-works">${rows}</ol>
+      <div class="ipg-sec">作品 · 来自证据柜<span class="ipg-sec-hint">图片 / 视频按小红书卡片排；文字按列表排；点任意一条看详情</span></div>
+      ${mediaItems.length ? `<div class="xg-grid">${cards}</div>` : ''}
+      ${textItems.length ? `<div class="ipg-sec">文字证据</div><div class="wk-text-list">${rows}</div>` : ''}
+      ${(!mediaItems.length && !textItems.length) ? ui.empty('证据柜还是空的', '去「证据输入」录入代表作，或上传图片 / 视频 / 文字') : ''}
 
       <section class="ipg-card ipg-upload">
         <div class="ipg-card-hd">上传材料<span class="ipg-muted">图片 / PDF / 文档 / 视频都行</span></div>
@@ -260,14 +312,56 @@
             <span id="pfPicked" class="ipg-hint">未选择文件</span>
             <button class="ipg-btn primary" data-act="prof-upload">上传</button>
           </div>
-          <div class="ipg-hint">上传后会自动入证据柜（待核）并出现在上面的列表；同 Wi-Fi / 登录状态下还会同步到服务器。</div>
+          <div class="ipg-hint">上传后会自动入证据柜（待核），并出现在上面的作品里；同 Wi-Fi / 登录状态下还会同步到服务器。</div>
+        </div>
+      </section>`;
+  }
+
+  /* 作品详情页 */
+  function workDetail(state, id) {
+    const rec = (state.evidence || []).find((x) => x.id === id);
+    if (!rec) {
+      return `<div class="view"><section class="card"><div class="card-bd">
+        <div class="h2">没有找到这件作品</div>
+        <div class="btn-row mt3"><a class="btn primary" href="#/profile/works">← 返回作品</a></div>
+      </div></section></div>`;
+    }
+    const media = recMedia(state, rec);
+    const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
+    const hash = (rec.sealed && rec.sealed.hash) || '';
+    return `<div class="view wd-view">
+      <div class="pub-top">
+        <a class="btn ghost" href="#/profile/works">← 返回作品</a>
+        <span class="tiny dim">作品详情 · 来自证据柜</span>
+      </div>
+      <section class="card">
+        <div class="card-bd">
+          <div class="wd-hd">
+            <div>
+              <h1>${U.esc(rec.name || '未命名作品')}</h1>
+              <div class="tiny dim">#${U.esc(String(seq))} · ${U.esc(WORK_DIMS[rec.dim] || rec.dim || '—')} · ${U.esc(rec.kind || '')} · ${U.esc(rec.status || '待核')}</div>
+            </div>
+            <span class="ipg-tag">${U.esc(rec.module || 'evidence')}</span>
+          </div>
+          ${media.length ? `<div class="wd-media">${media.map((m) => {
+            const isVid = /^video\//i.test(m.mime || '');
+            return `<div class="wd-figure" data-ak="${U.esc(m.key)}" data-kind="${isVid ? 'video' : 'image'}" data-title="${U.attr(m.name || '')}">
+              ${isVid ? '<span class="xg-kind">▶ 视频</span>' : ''}
+            </div>`;
+          }).join('')}</div>` : ''}
+          ${rec.note ? `<div class="wd-note">${U.esc(rec.note)}</div>` : ''}
+          <div class="wd-meta tiny dim">
+            <span>证据 ID：<code class="mono">${U.esc(rec.id)}</code></span>
+            <span>哈希：<code class="mono">${U.esc(IPM.hash.short(hash, 18) || '—')}</code></span>
+            <span>时间：${U.esc(rec.ts || '—')}</span>
+          </div>
+          <div class="btn-row mt3">
+            <a class="btn" href="#/evidence">查看证据柜 →</a>
+            <a class="btn ghost" href="#/profile/works">返回作品列表</a>
+          </div>
         </div>
       </section>
-
-      <div class="btn-row">
-        <a class="ipg-btn" href="#/materials">去材料库看全部 →</a>
-        <a class="ipg-btn" href="#/evidence">去证据柜 →</a>
-      </div>`;
+    </div>`;
   }
 
   /* ------------------------------------------------------------ 档案 */
@@ -369,7 +463,8 @@
           const old = document.querySelector ? document.querySelector('.ipg-modal-mask') : null;
           if (old) old.remove();
 
-          if (items.length) {
+          const overviewOnly = !/^#\/profile\/.+/.test(String((typeof location !== 'undefined' && location.hash) || ''));
+          if (items.length && overviewOnly) {
             const mask = document.createElement('div');
             mask.className = 'ipg-modal-mask';
             mask.innerHTML = `<div class="ipg-modal ipg-modal--list" role="dialog" aria-modal="true" aria-label="待填写的页面">
@@ -400,6 +495,7 @@
           }
         }
       } catch (e) { /* 弹窗失败不影响主页渲染 */ }
+      hydrateMedia(el);
       const input = document.getElementById('pfFile');
       const picked = document.getElementById('pfPicked');
       if (input && picked) {
@@ -476,5 +572,14 @@
         ctx.toast('已导出个人档案（含完整度与三栏统计）', 'ok');
       }
     }
+  });
+
+  IPM.registerView({
+    id: 'work',
+    title: '作品详情',
+    short: '作品',
+    icon: '作',
+    render: (state, id) => workDetail(state, id || ''),
+    mount(el) { hydrateMedia(el); }
   });
 })(typeof globalThis !== 'undefined' ? (globalThis.IPM = globalThis.IPM || {}) : (this.IPM = this.IPM || {}));
