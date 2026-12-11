@@ -31,9 +31,15 @@
         { id: 'dims', label: '体检', views: ['dims'], alias: ['dim'] },
         { id: 'decompose', label: '拆解', views: ['decompose-review'] },
         { id: 'plan', label: '规划', views: ['plan'] },
-        { id: 'collection', label: 'IP 集合', views: ['collection', 'public'] },
       ]
     },
+    {
+      id: 'col', name: 'IP 集合', short: '集合', icon: 'col',
+      desc: '运动 / 兴趣 / 技能 / 娱乐 / 生活：看看同方向的人做到哪一步',
+      sections: [
+        { id: 'collection', label: 'IP 集合', views: ['collection', 'public'] }
+      ]
+    }
   ];
 
   /* 多视图板块里，每个视图的二级标签文案 */

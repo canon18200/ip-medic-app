@@ -275,6 +275,7 @@
     ip: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg>',
     db: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.4c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V5.5"/><path d="M4.5 11.9v6.4c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6.4"/></svg>',
     me: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.7 3.7-5.8 7.2-5.8s6.6 2.1 7.2 5.8"/></svg>',
+    col: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.2" cy="7.6" r="2.6"/><circle cx="16.4" cy="9.2" r="2.1"/><path d="M3.4 19.2c.5-3 2.5-4.7 5.2-4.7s4.7 1.7 5.2 4.7"/><path d="M14.2 19.2c.4-2.3 1.8-3.7 3.8-3.7 1.9 0 3.2 1.2 3.6 3.1"/></svg>',
   create: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.1 5.1 5.1 2.1-5.1 2.1L12 17.6l-2.1-5.1L4.8 10.4l5.1-2.1z"/><path d="M18.4 16.2l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/></svg>'
   };
 
