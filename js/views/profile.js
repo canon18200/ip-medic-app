@@ -150,36 +150,6 @@
     </section>`;
   }
 
-  /* 功能入口：把 IP 总览 / 证据库 收进主页 */
-  function entries() {
-    const list = [
-      ['体检', 'dims', '六维工作台'], ['拆解', 'decompose-review', '已有 IP 拆解 · 报告 · 机会点'],
-      ['证据输入', 'evidence-input', '文字 / 语音 / 拖图 / 上传'], ['证据柜', 'evidence', '只追加哈希链'],
-      ['规划', 'plan', '按方向生成 IP 打造规划'],
-      ['IP 集合', 'collection', '运动 / 兴趣 / 技能 / 娱乐 / 生活'],
-      ['六维测量表', 'sixdim-form', '六个模块 + AI 分析'],
-      ['材料', 'materials', '作品与文件'], ['空间', 'storage', '本机存储与备份'],
-      ['注册流程', 'onboarding', '两步：证据输入 → 六维测量表'],
-      ['档案填写', 'profile-edit', '附件一 + 引导卡']
-    ];
-    return `<section class="ipg-card ipg-enter">
-      <div class="ipg-card-hd">全部功能入口<span class="ipg-muted">IP 总览 / 证据库 都在这里</span></div>
-      <div class="ipg-enter-grid">
-        ${list.map(([label, view, desc]) => `<a class="ipg-enter-a" href="#/${view}">
-          <b>${U.esc(label)}</b><span>${U.esc(desc)}</span>
-        </a>`).join('')}
-      </div>
-    </section>`;
-  }
-
-  function pinnedCard(o) {
-    return `<button class="ipg-pin" data-act="go" data-view="${U.esc(o.to)}">
-      <div class="ipg-pin-hd">${ico(o.icon, 15)}<span class="ipg-pin-name">${U.esc(o.name)}</span>${o.tag ? `<span class="ipg-pub">${U.esc(o.tag)}</span>` : ''}</div>
-      ${o.desc ? `<p class="ipg-pin-desc">${U.esc(o.desc)}</p>` : ''}
-      <div class="ipg-pin-meta">${o.meta || ''}</div>
-    </button>`;
-  }
-
   function heatmap(p) {
     const weeks = P().heatmap(p);
     const labels = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
@@ -206,22 +176,6 @@
     let six = { dims: [], reds: [], ambers: [], completeness: 0, evidenceCount: 0, totalReq: 0, satReq: 0, status: '观察' };
     try { six = IPM.engine.sixdim.analyzeAll(state); } catch (e) { /* 保底 */ }
     const tone = six.reds.length ? 'red' : (six.ambers.length ? 'amber' : 'green');
-    const offers = [
-      { name: '纹样定制设计', type: '可付费' },
-      { name: '文创打样', type: '可合作' },
-      { name: '设计咨询', type: '可咨询' }
-    ];
-    const pins = [
-      { icon: 'book', name: p.workName || '（未填代表作）', tag: p.workType || '作品', to: 'materials',
-        desc: p.workNote || '还差一件能拿出来的代表作', meta: `<span class="ipg-dot t-amber"></span>${U.esc(p.workTime || '—')}<span class="ipg-sep">·</span>${ico('star', 13)} 被要过 ${mat.askedTimes} 次` },
-      { icon: 'box', name: offers[0].name, tag: offers[0].type, to: 'evidence-input', desc: '按非遗纹样改，包 3 套方案 + 1 轮校色', meta: '<span class="ipg-dot t-blue"></span>可交付 ①' },
-      { icon: 'box', name: offers[1].name, tag: offers[1].type, to: 'evidence-input', desc: '小批量打样验证（10–50 件起）', meta: '<span class="ipg-dot t-green"></span>可交付 ②' },
-      { icon: 'chat', name: offers[2].name, tag: offers[2].type, to: 'decompose', desc: '定位、视觉与内容排期，按次咨询', meta: '<span class="ipg-dot t-purple"></span>可交付 ③' },
-      { icon: 'id', name: '我的「1」', tag: '定位', to: 'profile-edit',
-        desc: p.sentence || '还差一句 25 字以内的话', meta: `<span class="ipg-dot t-green"></span>${U.esc(p.sentence || '').length}/25 字<span class="ipg-sep">·</span>台阶 ${U.esc(p.stair || '1.0')}` },
-      { icon: 'link', name: '扫码看我的主页', tag: '二维码', to: 'settings',
-        desc: '4cm×4cm 二维码粘贴区（由学院联络人生成）', meta: `<span class="ipg-dot t-blue"></span>实测可扫 · 已核 ${p.qrVerified ? '是' : '待核'}` }
-    ];
     return `
       ${radarCard(state, six, tone)}
       ${(IPM.views.dims && typeof IPM.views.dims.directionsBlock === 'function') ? IPM.views.dims.directionsBlock(state) : ''}
