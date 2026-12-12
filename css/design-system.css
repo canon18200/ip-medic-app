@@ -1,0 +1,359 @@
+/* ============================================================================
+   IP-MEDIC · Design System（奶油白 + 青柠绿 · 2026-12-12）
+   依据《IP-MEDIC-UI设计规范》落地：只改视觉，不改排版与功能。
+   加载顺序：最后加载，覆盖 tokens/components/各视图 CSS 的颜色与质感。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- 1. 令牌 */
+:root {
+  /* 画布与卡片 */
+  --bg: #F7F5EA;
+  --card: #FFFFFF;
+  --card-2: #F3F7E4;
+  --line: #E7E5D7;
+  --line-2: #F0EEE2;
+  --line-3: #D9D7C7;
+
+  /* 文本 */
+  --text: #17180F;
+  --text-2: #3C3E32;
+  --muted: #7C7E6E;
+  --muted-2: #9C9E8D;
+  --on-ink: #FFFFFF;
+
+  /* 主色：青柠绿用于高亮/进度；深墨用于主按钮与文字强调 */
+  --accent: #1A1B12;
+  --accent-2: #C7F04F;
+  --accent-ink: #3A4610;
+  --accent-soft: rgba(199, 240, 79, .36);
+  --accent-soft-2: rgba(199, 240, 79, .52);
+
+  /* 语义色（奶油底上的柔和版本） */
+  --red: #E5484D;
+  --red-soft: rgba(229, 72, 77, .12);
+  --red-soft-2: rgba(229, 72, 77, .18);
+  --amber: #E0A23A;
+  --amber-soft: rgba(224, 162, 58, .16);
+  --amber-ink: #9A6A12;
+  --green: #6E9F2E;
+  --green-soft: rgba(110, 159, 46, .16);
+
+  /* 淡色块 */
+  --c1: rgba(199, 240, 79, .26); --c1-ink: #3A4610;
+  --c2: rgba(199, 240, 79, .36); --c2-ink: #3A4610;
+  --c3: rgba(224, 162, 58, .20); --c3-ink: #8A5E0E;
+  --c4: rgba(168, 158, 120, .18); --c4-ink: #5C5744;
+  --c5: rgba(229, 72, 77, .12); --c5-ink: #A32226;
+  --c6: #F0F2E4; --c6-ink: #5A5C4C;
+
+  /* 圆角（设计规范：卡片 20 / 大卡 26 / 按钮胶囊） */
+  --r: 16px;
+  --r-s: 12px;
+  --r-m: 20px;
+  --r-l: 26px;
+  --r-xl: 30px;
+  --r-pill: 999px;
+
+  /* 阴影（奶油底上的软阴影） */
+  --sh-1: 0 1px 2px rgba(52, 52, 30, .05);
+  --sh-2: 0 14px 36px rgba(52, 52, 30, .09);
+  --sh-3: 0 -10px 30px rgba(52, 52, 30, .08);
+
+  /* 按钮 */
+  --btn-primary: #11120C;
+  --btn-primary-hover: #24261B;
+  --btn-bg: #FFFFFF;
+  --btn-bg-hover: #F6F8EA;
+  --btn-border: rgba(23, 24, 15, .10);
+  --focus-ring: rgba(199, 240, 79, .55);
+  --link: #1A1B12;
+
+  /* 兼容旧变量 */
+  --paper: var(--bg);
+  --paper-2: var(--card);
+  --paper-3: #F0F2E4;
+  --paper-line: var(--line);
+  --ink: #11120C;
+  --ink-2: #F3F7E4;
+  --ink-3: #FFFFFF;
+  --on-ink-mut: #E4E6D6;
+  --on-ink-dim: #B9BCA8;
+}
+
+/* ---------------------------------------------------------------- 2. 画布 */
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+body::before {
+  background:
+    radial-gradient(320px 260px at 94% -2%, rgba(199, 240, 79, .42), transparent 72%),
+    radial-gradient(300px 240px at 2% 16%, rgba(199, 240, 79, .18), transparent 70%),
+    radial-gradient(260px 220px at 88% 60%, rgba(199, 240, 79, .12), transparent 72%);
+  background-size: auto;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+::selection { background: rgba(199, 240, 79, .6); color: #17180F; }
+a { color: var(--text); }
+.h1 em, .lede strong, .h2 em { color: #7E9E1F; }
+
+/* ---------------------------------------------------------------- 3. 外壳 */
+.appbar {
+  background: rgba(250, 249, 241, .92);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+.appbar .ab-brand { color: var(--muted); }
+.appbar .ab-page { color: var(--text); font-weight: 750; }
+.appbar .ab-menu { color: var(--text-2); border-radius: 12px; }
+.appbar .ab-menu:hover { background: var(--card-2); color: var(--text); }
+.appbar .ab-chip { background: var(--card); border: 1px solid var(--line); }
+
+.subnav { background: transparent; border-bottom: 1px solid var(--line); }
+.subnav .s-chip {
+  background: var(--card); border: 1px solid var(--line);
+  color: var(--text-2); border-radius: var(--r-pill);
+  height: 31px; font-weight: 500;
+}
+.subnav .s-chip.on { background: #11120C; color: #FFFFFF; border-color: #11120C; }
+.subnav.sub2 { background: transparent; }
+.subnav.sub2 .u-chip { background: #FFFFFF; border-color: var(--line); color: var(--text-2); }
+.subnav.sub2 .u-chip.on { background: rgba(199, 240, 79, .38); color: #2F3A12; border-color: transparent; }
+
+.dock { background: rgba(252, 251, 244, .96); border-top: 1px solid var(--line); }
+.dock a { color: var(--muted); }
+.dock a.on { color: #11120C; font-weight: 700; }
+.dock a.on .di { background: rgba(199, 240, 79, .5); border-radius: 12px; }
+.dock a .db { background: #E5484D; color: #fff; }
+.stage { background: transparent; }
+
+/* ---------------------------------------------------------------- 4. 卡片 */
+.card, .ipg-card, .ipg-hero, .ipg-archive, .ipg-upload,
+.xg-card, .col-row, .ev-card, .onb-card, .ipg-modal, .sheet {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  box-shadow: var(--sh-1);
+}
+.ipg-card, .card { overflow: hidden; }
+.card-hd, .card-bd, .ipg-card-hd { color: var(--text); }
+.card-hd h3, .ipg-card-hd { font-weight: 750; letter-spacing: -.01em; }
+.ipg-card-hd, .card-hd { border-bottom: 1px solid var(--line-2); }
+.ipg-sec { color: var(--text); font-weight: 700; }
+.ipg-sec-hint, .ipg-muted { color: var(--muted); }
+.ipg-foot { color: var(--muted); }
+
+/* 头像 + 个人信息 */
+.ipg-avatar {
+  background: radial-gradient(circle at 30% 25%, #EAF9B0 0%, #C7F04F 58%, #A9D62E 100%);
+  box-shadow: 0 0 0 1px rgba(58, 70, 16, .10), 0 14px 36px rgba(120, 150, 30, .25);
+}
+.ipg-avatar span { color: #2E380E; }
+.ipg-avatar-ring circle { stroke: rgba(58, 70, 16, .22); }
+.ipg-name { color: var(--text); }
+.ipg-handle { color: var(--muted); }
+.ipg-bio { color: var(--text-2); }
+.ipg-handle, .ipg-meta li { font-size: 12px; }
+.ipg-meta li { color: var(--text-2); }
+.ipg-meta-k { color: var(--muted); }
+.ipg-icon-btn {
+  background: var(--card); border: 1px solid var(--line); color: var(--text-2);
+  border-radius: 14px; box-shadow: var(--sh-1);
+}
+.ipg-icon-btn:hover { background: var(--card-2); color: var(--text); }
+
+/* 档案卡片 */
+.ipg-archive .ipg-arch-item {
+  background: #F6F8EC; border: 1px solid #ECEFD8; border-radius: 14px;
+}
+.ipg-arch-item span { color: var(--muted); }
+.ipg-arch-item b { color: var(--text); }
+
+/* ---------------------------------------------------------------- 5. 按钮 */
+.btn, .ipg-btn, .ev-submit-btn {
+  border-radius: var(--r-pill);
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--text);
+  box-shadow: var(--sh-1);
+}
+.btn.primary, .ipg-btn.primary, .ev-submit-btn, .btn.blue {
+  background: #11120C; border-color: #11120C; color: #FFFFFF; box-shadow: none;
+}
+.btn.primary:hover, .ipg-btn.primary:hover { background: #24261B; }
+.btn.ghost, .ipg-btn.ghost { background: #FFFFFF; border-color: var(--line); color: var(--text-2); }
+.btn.ok { background: rgba(199, 240, 79, .42); color: #2F3A12; border-color: transparent; }
+.btn.danger { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.ipg-link { color: #5F7A14; }
+.ev-submit-btn { box-shadow: none; }
+
+/* ---------------------------------------------------------------- 6. 表单 */
+.input, .textarea, select.input, .ipg-up-note {
+  background: #F6F8E9;
+  border: 1px solid #E8EAD6;
+  color: var(--text);
+  border-radius: 14px;
+}
+.input::placeholder, .textarea::placeholder { color: #9EA08E; }
+.input:focus, .textarea:focus, select.input:focus {
+  outline: none;
+  border-color: #C7F04F;
+  box-shadow: 0 0 0 3px rgba(199, 240, 79, .38);
+}
+.input.is-invalid, .textarea.is-invalid {
+  border-color: var(--red) !important;
+  background: rgba(229, 72, 77, .07) !important;
+  box-shadow: 0 0 0 1px rgba(229, 72, 77, .30) !important;
+}
+
+/* 选择按钮 */
+.col-tag, .col-sort {
+  background: #FFFFFF; border: 1px solid var(--line); color: var(--text-2);
+}
+.col-tag.on, .col-sort.on {
+  background: #11120C; color: #FFFFFF; border-color: #11120C;
+}
+.col-tag i { background: rgba(23, 24, 15, .06); color: var(--muted); }
+.col-tag.on i { background: rgba(255, 255, 255, .18); color: #FFFFFF; }
+.sdf-opt, .pe-check, .pe-ck, .ev-one-chk {
+  background: #FFFFFF; border: 1px solid var(--line); color: var(--text-2);
+}
+.sdf-opt.on {
+  background: rgba(199, 240, 79, .42); border-color: #B9E23E; color: #2F3A12; font-weight: 600;
+}
+.ev-one-chk.on { background: rgba(199, 240, 79, .38); border-color: rgba(110, 159, 46, .45); color: #2F3A12; }
+.ev-one-chk.on .ev-chk-box { background: #6E9F2E; border-color: #6E9F2E; }
+
+/* ---------------------------------------------------------------- 7. 进度 / 标签 / 图表 */
+.bar { background: #ECEFDA; }
+.bar i { background: linear-gradient(90deg, #D9F56A 0%, #B7E84A 100%); }
+.tag, .ipg-tag { background: #F4F7E4; border-color: #E8EBD8; color: #4A5230; }
+.ipg-tag:hover { border-color: #C7F04F; }
+.tiny.dim, .help { color: var(--muted); }
+.badge, .ipg-badge { background: var(--card); border: 1px solid var(--line); }
+
+/* 雷达卡：延续设计稿的深色图表卡 */
+.ipg-radar, .ipg-card.ipg-radar, .dims-radar-card {
+  background: #171A10;
+  border: 1px solid #2A2E1C;
+  color: #F2F0E4;
+  box-shadow: var(--sh-2);
+}
+.ipg-radar .ipg-card-hd,
+.dims-radar-card .card-hd {
+  color: #F6F4E8;
+  border-bottom: 1px solid rgba(255, 255, 255, .10);
+}
+.ipg-radar .ipg-muted, .ipg-radar .ipg-radar-lb, .ipg-radar .ipg-rad-info,
+.dims-radar-card .hint { color: #C9CBB6; }
+.ipg-radar .ipg-radar-num { color: #C7F04F; }
+.ipg-radar .ipg-radar-chip {
+  background: rgba(255, 255, 255, .07); color: #E4E6D4;
+  border: 1px solid rgba(255, 255, 255, .10);
+}
+.ipg-radar .radar-rules, .dims-radar-card .radar-rules {
+  background: rgba(255, 255, 255, .055);
+  border: 1px solid rgba(255, 255, 255, .10);
+  color: #E4E6D4;
+}
+.ipg-radar .rr-item b, .dims-radar-card .rr-item b { color: #EDEFDD; }
+.ipg-radar .chart .ring, .dims-radar-card .chart .ring { stroke: rgba(255, 255, 255, .16); }
+.ipg-radar .chart .axis, .dims-radar-card .chart .axis { stroke: rgba(255, 255, 255, .12); }
+.ipg-radar .chart text, .dims-radar-card .chart text { fill: #C9CBB6; }
+.ipg-radar .chart text.lbl, .dims-radar-card .chart text.lbl { fill: #F2F0E4; }
+.dims-radar-card .dims-chip {
+  background: rgba(255, 255, 255, .07); color: #E4E6D4; border: 1px solid rgba(255, 255, 255, .10);
+}
+.dims-radar-card .dims-radar-note { color: #B9BCA6; }
+.dims-radar-card .dims-badge-num { color: #C7F04F; }
+
+/* ---------------------------------------------------------------- 8. 作品 / 证据卡片 */
+.xg-card { box-shadow: var(--sh-1); }
+.xg-card:hover { border-color: #C7F04F; transform: translateY(-1px); }
+.xg-cover { background: linear-gradient(135deg, #EDF8C4, #D9F08A); }
+.xg-cover.is-text { background: linear-gradient(135deg, #EFF7D3, #E0F0B4); }
+.xg-text-badge { background: rgba(255, 255, 255, .82); color: #3A4610; border-color: rgba(58, 70, 16, .16); }
+.xg-bd b { color: var(--text); }
+.xg-bd i { color: var(--muted); }
+.xg-bd em { color: #8A8C7A; }
+.xg-feat { background: #E5484D; color: #fff; }
+.xg-feat-btn { background: rgba(255, 255, 255, .9); color: #3A4610; border-color: rgba(58, 70, 16, .2); }
+.xg-feat-btn:hover { background: #E5484D; color: #fff; }
+.wk-text-row { background: var(--card); border-color: var(--line); border-radius: 16px; }
+.wk-text-row:hover { border-color: #C7F04F; background: #FBFCF3; }
+.wk-text-row em { background: rgba(199, 240, 79, .35); color: #3A4610; }
+
+/* 证据柜 / 集合列表 */
+.col-row { background: #FFFFFF; border-color: var(--line); border-radius: 20px; }
+.col-row:hover { border-color: #C7F04F; background: #FBFCF2; }
+.col-avatar { background: linear-gradient(135deg, #EFF8CC, #D9F08A); border-color: #E3E9CF; color: #3A4610; }
+.col-main b { color: var(--text); }
+.col-main i { color: var(--muted); }
+.col-main em { color: var(--muted-2); }
+.col-badge { background: rgba(199, 240, 79, .38); color: #3A4610; }
+.col-stat b { color: var(--text); }
+.col-go { color: #5F7A14; }
+
+/* ---------------------------------------------------------------- 9. 弹窗 / 浮层 */
+.ipg-modal-mask, .ipg-qr-mask, .ipg-export-mask { background: rgba(20, 22, 14, .48); }
+.ipg-modal { background: #FFFFFF; border-radius: 24px; }
+.ipg-modal-hd, .ipg-qr-hd, .ipg-export-hd { border-bottom: 1px solid var(--line); }
+.ipg-modal-x { color: var(--muted); }
+.ipg-modal-page { background: #F7F9EC; border-color: #E8EBD6; border-radius: 18px; }
+.ipg-modal-page:hover { border-color: #C7F04F; background: #F1F7DB; }
+.ipg-modal-page-ic { background: rgba(199, 240, 79, .45); color: #3A4610; border-radius: 12px; }
+.ipg-btn.ghost, .btn.ghost { background: #FFFFFF; }
+.ipg-qr-img { background: #FFFFFF; }
+
+/* ---------------------------------------------------------------- 10. 其他 */
+.ev-input { background: #FFFFFF; border-color: var(--line); border-radius: 24px; }
+.ev-input-ta { background: #F6F8E9; }
+.ev-input-bar .btn { background: #FFFFFF; }
+.ev-one { border-radius: 24px; }
+.ev-card { border-radius: 20px; }
+.sdf-sec, .sdf-up { background: transparent; }
+.sdf-sec.ok { border-color: rgba(199, 240, 79, .55); }
+.sdf-file, .sdf-drop { background: #F6F8E9; border-color: #E8EAD6; }
+.onb-card { background: #FFFFFF; }
+.pe-field .input, .pe-field .textarea { background: #F6F8E9; }
+.ipg-up-pick { background: #F6F8E9; border-color: #DDE2C8; border-radius: 16px; }
+.ipg-tabs { display: none; }
+
+/* ---------------------------------------------------------------- 11. 修正 */
+/* 个人 IP 页：旧版 profile.css 自带一套深色 --g-* 变量，这里全部改为奶油白 */
+.ipg {
+  --g-bg: transparent; --g-card: #FFFFFF; --g-card-2: #F3F7E4;
+  --g-line: #E7E5D7; --g-line-soft: #F0EEE2;
+  --g-text: #17180F; --g-text-2: #3C3E32; --g-muted: #7C7E6E;
+  --g-link: #5F7A14; --g-blue: #C7F04F; --g-green: #6E9F2E;
+  --g-purple: #A89E78; --g-amber: #E0A23A; --g-red: #E5484D;
+  background: transparent; color: var(--text);
+  border: 0; border-radius: 0; padding: 0; overflow: visible;
+}
+.ipg-top { top: 14px; right: 12px; }
+
+/* 雷达图例：只占内容高度，不再拉成一个大空框 */
+.radar-rules {
+  flex: 0 0 auto; align-self: center; min-width: 0;
+  padding: 10px 14px; border-radius: 16px;
+}
+.dim-radar-flex { align-items: center; }
+@media (max-width: 640px) {
+  .radar-rules { width: 100%; align-self: stretch; }
+}
+
+/* 体检页雷达卡标题在深色底上改为浅色 */
+.dims-radar-card .card-hd h3,
+.dims-radar-card h3,
+.dims-radar-card .dims-badge-l { color: #F6F4E8; }
+.dims-radar-card .card-bd { color: #E8EADB; }
+
+/* 证据柜筛选行：深色选中不再刺眼，选中用墨黑即可（保留） */
+.ev-chip.on, .ev-filter .on { background: #11120C; color: #fff; }
+
+/* 作品详情：浅色页面 */
+.wd-note-card { background: #FFFFFF; border-color: var(--line); border-radius: 26px; }
+.wd-title { color: var(--text); }
+.wd-body { color: var(--text-2); }
+.wd-noimg { background: linear-gradient(135deg, #EFF8CE, #DDF0A6); color: #3A4610; }
