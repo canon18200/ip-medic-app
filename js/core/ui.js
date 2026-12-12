@@ -129,25 +129,27 @@
     const labels = items.map((it, i) => {
       const [lx, ly] = pt(i, R + 18);
       const anchor = Math.abs(lx - cx) < 6 ? 'middle' : (lx > cx ? 'start' : 'end');
+      const scoreTxt = Array.isArray(it.scores)
+        ? it.scores.map((sc) => `<tspan fill="${esc(sc.color || '#2f81f7')}" font-weight="700">${esc(sc.value)}</tspan>`).join('  ')
+        : (it.display != null ? esc(it.display) : Math.round(it.value));
       const g = `<text class="lbl" x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="${anchor}">${esc(it.label)}</text>
-        <text class="val" x="${lx.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="${anchor}">${it.display != null ? esc(it.display) : Math.round(it.value)}</text>`;
+        <text class="val scores" x="${lx.toFixed(1)}" y="${(ly + 14).toFixed(1)}" text-anchor="${anchor}">${scoreTxt}</text>`;
       return it.link ? `<a class="radar-link" href="${esc(it.link)}" aria-label="${esc(it.label)}">${g}</a>` : g;
     }).join('');
     return `<svg class="chart radar" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(opts.label || '雷达图')}">${rings}${axes}${series.length ? seriesSvg : `<polygon class="area" points="${area}"/>${dots}`}${labels}</svg>`;
   }
 
 
-  /* 六维雷达读数规则：三条线 = 有效性 / 数量 / 质量 */
+  /* 六维雷达读数规则：只保留三条线的颜色与名称 */
   function radarRules() {
-    const line = (color, name, val) => `<div class="rr-line-row">
-      <span class="rr-line" style="background:${color}"></span><b>${esc(name)}</b><i>${esc(val)}</i>
+    const line = (color, name) => `<div class="rr-line-row">
+      <span class="rr-line" style="background:${color}"></span><b>${esc(name)}</b>
     </div>`;
     return `<aside class="radar-rules" aria-label="六维雷达线条含义">
-      <div class="rr-hd">三条线分别是什么</div>
-      ${line('#2f81f7', '蓝色 · 有效性', '作品证据被采信的程度（已核占比、是否挂素材）')}
-      ${line('#3fb950', '绿色 · 数量', '该维度积累的信息量（证据条数、素材数）')}
-      ${line('#f85149', '红色 · 质量', '填写完整度与信息质量（0–100）')}
-      <div class="rr-note">三条线叠在同一张雷达上：蓝线越靠外，证据越有效；绿线越靠外，积累越多；红线越靠外，质量越高。</div>
+      <div class="rr-hd">三条线</div>
+      ${line('#2f81f7', '蓝色 · 有效性')}
+      ${line('#3fb950', '绿色 · 数量')}
+      ${line('#f85149', '红色 · 质量')}
     </aside>`;
   }
 

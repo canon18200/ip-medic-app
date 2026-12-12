@@ -34,7 +34,17 @@
     const rmap = {};
     rs.dims.forEach((m) => { rmap[m.id] = m; });
     const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
-    const items = six.dims.map((x) => ({ label: shortDim(x.dim.name), value: metricOf(x.dim.id).composite }));
+    const items = six.dims.map((x) => {
+      const m = metricOf(x.dim.id);
+      return {
+        label: shortDim(x.dim.name), value: m.composite,
+        scores: [
+          { value: m.validity, color: '#2f81f7' },
+          { value: m.quantity, color: '#3fb950' },
+          { value: m.quality, color: '#f85149' }
+        ]
+      };
+    });
     const chartSeries = [
       { name: '有效性', color: '#2f81f7', values: six.dims.map((x) => metricOf(x.dim.id).validity) },
       { name: '数量', color: '#3fb950', values: six.dims.map((x) => metricOf(x.dim.id).quantity) },
@@ -57,15 +67,6 @@
         <div class="dim-radar-flex">
           <div class="dim-radar-wrap">${ui.radar(items, 250, { series: chartSeries, label: '六维雷达：有效性 / 数量 / 质量' })}</div>
           ${ui.radarRules()}
-        </div>
-        <div class="dims-legend">
-          ${six.dims.map((x) => `<a class="dims-lg" href="#/dim/${x.dim.id}" title="${U.attr(x.dim.name)}">
-            <span class="dot ${dotTone(x.status)}"></span>
-            <span class="dims-lg-n">${U.esc(shortDim(x.dim.name))}</span>
-            <i class="dims-lg-i">${U.esc((U.dimBrief && U.dimBrief(state, x.dim.id)) || '')}</i>
-            <i class="dims-lg-m">有效性 ${metricOf(x.dim.id).validity} · 数量 ${metricOf(x.dim.id).quantity} · 质量 ${metricOf(x.dim.id).quality}</i>
-            <b>${metricOf(x.dim.id).composite}%</b>
-          </a>`).join('')}
         </div>
         <div class="dims-radar-note">
           点图例进对应模块：显示你最近一次填写的内容，可编辑重填。
@@ -360,7 +361,6 @@
 
       ${homeRadar(state, six, v, tone)}
       ${homeDirections(state, six)}
-      ${homeDimCards(six)}
 
       ${ui.hint('红线', 'AI 只做表达重构与诊断，不代写人设与经历（P-AI-01）；证据只追加、不可篡改（P-EV-01）；标红未清零不得推进（P-FB-03）。', 'warn')}
     </div>`;

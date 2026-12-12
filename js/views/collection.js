@@ -81,73 +81,95 @@
     if (!a) {
       return `<div class="view"><div class="card"><div class="card-bd">
         <div class="h2">没有找到这个 IP 账号</div>
-        <div class="btn-row mt3">${ui.btn({ label: '← 返回 IP 集合', act: 'go', data: 'data-view="collection"', cls: 'primary' })}</div>
+        <div class="btn-row mt3"><a class="btn primary" href="#/collection">← 返回 IP 集合</a></div>
       </div></div></div>`;
     }
     const cat = C().catOf(a.cat);
-    const dims = C().DIMS_NAME;
-    const items = Object.keys(dims).map((k) => ({ label: dims[k], value: a.dims[k] || 0 }));
-    const keys = Object.keys(dims);
+    const dimsMap = C().DIMS_NAME;
+    const keys = Object.keys(dimsMap);
     const basis = keys.map((k) => a.dims[k] || 0);
+    const items = keys.map((k, i) => ({
+      label: dimsMap[k], value: basis[i],
+      scores: [
+        { value: basis[i], color: '#2f81f7' },
+        { value: Math.max(0, Math.min(100, Math.round(basis[i] * 0.8 + (a.likes >= 60000 ? 14 : 7)))), color: '#3fb950' },
+        { value: Math.max(0, Math.min(100, Math.round(basis[i] * 0.9 + a.works.length * 2))), color: '#f85149' }
+      ]
+    }));
     const chartSeries = [
-      { name: '有效性', color: '#2f81f7', values: basis },
-      { name: '数量', color: '#3fb950', values: basis.map((v) => Math.max(0, Math.min(100, Math.round(v * 0.8 + (a.likes >= 60000 ? 14 : 7))))) },
-      { name: '质量', color: '#f85149', values: basis.map((v) => Math.max(0, Math.min(100, Math.round(v * 0.9 + a.works.length * 2)))) }
+      { name: '有效性', color: '#2f81f7', values: items.map((x) => x.scores[0].value) },
+      { name: '数量', color: '#3fb950', values: items.map((x) => x.scores[1].value) },
+      { name: '质量', color: '#f85149', values: items.map((x) => x.scores[2].value) }
     ];
-    const avg = Math.round(items.reduce((s, x) => s + x.value, 0) / items.length);
+    const avg = Math.round(basis.reduce((x, y) => x + y, 0) / basis.length);
+    const archiveRows = [
+      ['账号', a.name], ['账号 ID', a.handle], ['领域', cat ? cat.name : '—'],
+      ['所在地', a.city], ['粉丝', C().fmt(a.fans)], ['点赞', C().fmt(a.likes)],
+      ['代表作', a.works.length + ' 件'], ['一句话', a.tagline]
+    ];
+    const worksCards = a.works.map((w, i) => `<article class="xg-card">
+      <span class="xg-cover${i % 2 ? ' is-text' : ''}">
+        <span class="xg-text-badge">${['🎬', '📷', '📐'][i % 3]} 代表作</span>
+      </span>
+      <span class="xg-bd">
+        <b>${U.esc(w)}</b>
+        <i>${U.esc(a.tagline)}</i>
+        <em>${U.esc(cat ? cat.name : '')} · 公开作品 · ${U.esc(a.city)}</em>
+      </span>
+    </article>`).join('');
 
-    return `<div class="view pub-view">
-      <div class="pub-top">
-        <a class="btn ghost" href="#/collection">← 返回 IP 集合</a>
-        <span class="tiny dim">公开主页 · 只读</span>
-      </div>
-
-      <section class="card pub-hero">
-        <div class="card-bd">
-          <div class="pub-hero-main">
-            <span class="pub-avatar">${U.esc((a.name || 'I').slice(0, 1))}</span>
-            <div class="pub-id">
-              <h1>${U.esc(a.name)}</h1>
-              <div class="tiny dim">${U.esc(a.handle)} · ${U.esc(a.city)} · <span class="col-badge">${U.esc(cat ? cat.name : '')}</span></div>
-              <p>${U.esc(a.tagline)}</p>
-            </div>
-            <div class="pub-acts">
-              ${ui.btn({ label: '去拆解这个账号', act: 'go', data: 'data-view="decompose-review"', cls: 'primary' })}
-            </div>
-          </div>
-          <div class="pub-stats">
-            <div class="pub-stat"><b>${C().fmt(a.fans)}</b><span>粉丝</span></div>
-            <div class="pub-stat"><b>${C().fmt(a.likes)}</b><span>点赞</span></div>
-            <div class="pub-stat"><b>${a.works.length}</b><span>代表作</span></div>
-            <div class="pub-stat"><b>${avg}</b><span>六维均值</span></div>
-          </div>
+    return `<div class="view ipg-wrap">
+      <div class="ipg">
+        <div class="ipg-top">
+          <a class="ipg-icon-btn" href="#/collection" title="返回 IP 集合" aria-label="返回 IP 集合">←</a>
         </div>
-      </section>
 
-      <div class="pub-cols">
-        <section class="card">
-          <div class="card-hd"><h3>六维雷达</h3><span class="hint">账号公开数据 · 100 分制</span></div>
-          <div class="card-bd">
-            <div class="pub-radar">${ui.radar(items, 260, { series: chartSeries, label: '六维雷达：有效性 / 数量 / 质量' })}</div>
-            <div class="pub-dims">${items.map((x) => `<div class="pub-dim">
-              <span>${U.esc(x.label)}</span>
-              <div class="bar"><i style="width:${x.value}%"></i></div><em>${x.value}</em>
-            </div>`).join('')}</div>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-hd"><h3>代表作品</h3><span class="hint">${a.works.length} 件</span></div>
-          <div class="card-bd">
-            <div class="pub-works">
-              ${a.works.map((w, i) => `<div class="pub-work t${(i % 3) + 1}">
-                <span class="pub-work-ic">${['🎬', '📷', '📐'][i % 3]}</span>
-                <b>${U.esc(w)}</b>
-              </div>`).join('')}
+        <section class="ipg-hero">
+          <div class="ipg-hero-l">
+            <div class="ipg-avatar"><span>${U.esc((a.name || 'I').slice(0, 1))}</span>
+              <svg class="ipg-avatar-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57"/></svg>
             </div>
-            ${ui.hint('只读', '这是演示数据里的 IP 账号；真实账号的主页由本人授权后展示。')}
+            <h1 class="ipg-name">${U.esc(a.name)}</h1>
+            <div class="ipg-handle">${U.esc(a.handle)} · ${U.esc(a.city)}</div>
+            <p class="ipg-bio">${U.esc(a.tagline)}</p>
           </div>
+          <ul class="ipg-meta ipg-hero-meta">
+            <li><span class="ipg-meta-k">领域</span><span>${U.esc(cat ? cat.name : '—')}</span></li>
+            <li><span class="ipg-meta-k">所在地</span><span>${U.esc(a.city)}</span></li>
+            <li><span class="ipg-meta-k">粉丝</span><span>${C().fmt(a.fans)}</span></li>
+            <li><span class="ipg-meta-k">点赞</span><span>${C().fmt(a.likes)}</span></li>
+          </ul>
         </section>
+
+        <main class="ipg-main">
+          <section class="ipg-card ipg-radar" id="ipgRadar">
+            <div class="ipg-card-hd">六维雷达 · 作品融合分
+              <span class="ipg-muted">有效性 40% · 数量 30% · 质量 30%</span></div>
+            <div class="ipg-radar-top">
+              <b class="ipg-radar-num">${avg}<small>%</small></b>
+              <span class="ipg-radar-lb">六维融合分</span>
+              <span class="ipg-radar-chip">粉丝 <b>${C().fmt(a.fans)}</b></span>
+              <span class="ipg-radar-chip">点赞 <b>${C().fmt(a.likes)}</b></span>
+            </div>
+            <div class="dim-radar-flex">
+              <div class="ipg-radar-svg">${ui.radar(items, 300, { series: chartSeries, label: '账号六维雷达' })}</div>
+              ${ui.radarRules()}
+            </div>
+          </section>
+
+          <section class="ipg-card ipg-archive" id="ipgArchive">
+            <div class="ipg-card-hd">档案<span class="ipg-muted">公开主页 · 只读</span></div>
+            <div class="ipg-arch-grid">
+              ${archiveRows.map(([k, v]) => `<div class="ipg-arch-item"><span>${U.esc(k)}</span><b>${U.esc(v)}</b></div>`).join('')}
+            </div>
+            <div class="btn-row mt2">
+              <a class="ipg-btn" href="#/collection">← 返回 IP 集合</a>
+            </div>
+          </section>
+
+          <div class="ipg-sec" id="ipgWorks">作品<span class="ipg-sec-hint">${a.works.length} 件 · 公开作品</span></div>
+          <div class="xg-grid">${worksCards}</div>
+        </main>
       </div>
     </div>`;
   }

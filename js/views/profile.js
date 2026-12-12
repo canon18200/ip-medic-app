@@ -64,25 +64,24 @@
     const rmap = {};
     rs.dims.forEach((m) => { rmap[m.id] = m; });
     const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
-    const items = six.dims.map((x) => ({
-      label: (x.dim.name || '').replace('IP 形象', 'IP形象'),
-      value: metricOf(x.dim.id).composite,
-      link: '#/dim/' + x.dim.id
-    }));
+    const items = six.dims.map((x) => {
+      const m = metricOf(x.dim.id);
+      return {
+        label: (x.dim.name || '').replace('IP 形象', 'IP形象'),
+        value: m.composite,
+        scores: [
+          { value: m.validity, color: '#2f81f7' },
+          { value: m.quantity, color: '#3fb950' },
+          { value: m.quality, color: '#f85149' }
+        ],
+        link: '#/dim/' + x.dim.id
+      };
+    });
     const chartSeries = [
       { name: '有效性', color: '#2f81f7', values: six.dims.map((x) => metricOf(x.dim.id).validity) },
       { name: '数量', color: '#3fb950', values: six.dims.map((x) => metricOf(x.dim.id).quantity) },
       { name: '质量', color: '#f85149', values: six.dims.map((x) => metricOf(x.dim.id).quality) }
     ];
-    const legend = six.dims.map((x) => {
-      const m = metricOf(x.dim.id);
-      return `<a class="ipg-rad-lg" href="#/dim/${x.dim.id}">
-      <span class="ipg-dot ${x.status === 'red' ? 't-red' : x.status === 'amber' ? 't-amber' : 't-green'}"></span>
-      <span class="ipg-rad-lg-tx"><b>${U.esc(x.dim.name)}</b>
-        <i class="ipg-rad-info">有效性 ${m.validity} · 数量 ${m.quantity} · 质量 ${m.quality}</i></span>
-      <em>${m.composite}%</em>
-    </a>`;
-    }).join('');
     return `<section class="ipg-card ipg-radar t-${tone || 'blue'}" id="ipgRadar">
       <div class="ipg-card-hd">六维雷达 · 作品融合分
         <span class="ipg-muted">有效性 40% · 数量 30% · 质量 30% · 点维度进入工作台</span></div>
@@ -98,7 +97,6 @@
         <div class="ipg-radar-svg">${ui.radar(items, 300, { series: chartSeries, label: '六维雷达：有效性 / 数量 / 质量（可点击）' })}</div>
         ${ui.radarRules()}
       </div>
-      <div class="ipg-rad-legs">${legend}</div>
     </section>`;
   }
 
@@ -174,7 +172,7 @@
     const tone = six.reds.length ? 'red' : (six.ambers.length ? 'amber' : 'green');
     return `
       ${radarCard(state, six, tone)}
-      ${(IPM.views.dims && typeof IPM.views.dims.directionsBlock === 'function') ? IPM.views.dims.directionsBlock(state) : ''}
+      ${archiveSection(state, p)}
 
       <div class="ipg-foot">
         证据 ${(state.evidence || []).length} 条 · 材料 ${(state.assets || []).length} 件 · 台词 ${U.esc(p.testimony ? p.testimony.length : 0)} 句 ·
@@ -269,6 +267,29 @@
       </section>`;
   }
 
+  /* 档案板块：原「档案」标签页内容，放在作品上方 */
+  function archiveSection(state, p) {
+    const comp = P().completeness(p);
+    const rows = [
+      ['姓名', p.name], ['身份', p.role],
+      ['学院 / 专业', [p.college, p.major].filter(Boolean).join(' · ')],
+      ['所在地', p.location], ['邮箱', p.email], ['微信', p.wechat],
+      ['你是谁', p.q1], ['做什么', p.q2], ['怎么做', p.q3],
+      ['能提供什么', p.q4], ['代表作', p.workName],
+      ['一句话', p.sentence], ['当前台阶', p.stair]
+    ].filter((x) => String(x[1] || '').trim());
+    return `<section class="ipg-card ipg-archive" id="ipgArchive">
+      <div class="ipg-card-hd">档案<span class="ipg-muted">完整度 ${comp.pct}% · 必填未完成 ${comp.missing.length} 项</span></div>
+      <div class="ipg-arch-grid">
+        ${rows.map(([k, v]) => `<div class="ipg-arch-item"><span>${U.esc(k)}</span><b>${U.esc(v)}</b></div>`).join('')}
+      </div>
+      <div class="btn-row mt2">
+        <a class="ipg-btn primary" href="#/profile-edit">编辑档案 →</a>
+        <button class="ipg-btn ghost" data-act="prof-export">导出档案 JSON</button>
+      </div>
+    </section>`;
+  }
+
   /* 概览下方：作品（证据柜全部内容，小红书卡片） */
   function worksSection(state) {
     const items = workFeed(state).filter((x) => x.rec && x.rec.status !== '作废');
@@ -290,23 +311,7 @@
     }).join('');
     return `<div class="ipg-sec" id="ipgWorks">作品<span class="ipg-sec-hint">${items.length} 件 · 来自证据柜 · 点卡片看详情</span></div>
       ${items.length ? `<div class="xg-grid">${cards}</div>` : ui.empty('还没有作品', '上传图片 / 视频，或在证据输入里录入文字证据')}
-      <section class="ipg-card ipg-upload mt3">
-        <div class="ipg-card-hd">上传材料<span class="ipg-muted">图片 / PDF / 文档 / 视频都行</span></div>
-        <div class="ipg-up-body">
-          <label class="ipg-up-pick" for="pfFile">
-            ${ico('upload', 18)}
-            <span>选择文件（可多选）</span>
-          </label>
-          <input type="file" id="pfFile" multiple hidden
-            accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.zip,.mp4,.mov">
-          <input class="ipg-up-note" id="pfNote" placeholder="一句话说明这个材料（可选）">
-          <div class="ipg-up-row">
-            <span id="pfPicked" class="ipg-hint">未选择文件</span>
-            <button class="ipg-btn primary" data-act="prof-upload">上传</button>
-          </div>
-          <div class="ipg-hint">上传后会自动入证据柜（待核），并出现在上面的作品里。</div>
-        </div>
-      </section>`;
+`;
   }
 
   /* 档案摘要 */
@@ -381,14 +386,11 @@
 
   function render(state, param) {
     const p = state.profile || P().seed();
-    const tab = param === 'archive' ? 'archive' : 'overview';
     const comp = P().completeness(p);
     const mat = P().materialStats(p);
     const checks = P().selfChecks(p);
     const reach = checks.filter((c) => c.ok).length;
 
-    const tabLink = (id, label, count) => `<a class="ipg-tab${tab === id ? ' on' : ''}"
-      href="${id === 'overview' ? '#/profile' : '#/profile/' + id}">${label}${count != null ? ` <span class="ipg-count">${count}</span>` : ''}</a>`;
 
     return `<div class="view ipg-wrap">
       <div class="ipg">
@@ -414,11 +416,7 @@
         </section>
 
         <main class="ipg-main">
-          <nav class="ipg-tabs">
-            ${tabLink('overview', '概览')}
-            ${tabLink('archive', '档案', P().flatFields().length)}
-          </nav>
-          ${tab === 'archive' ? archiveTab(state, p) : overview(state, p, comp, mat, checks, reach)}
+          ${overview(state, p, comp, mat, checks, reach)}
         </main>
       </div>
     </div>`;

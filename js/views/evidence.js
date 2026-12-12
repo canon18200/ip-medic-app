@@ -387,12 +387,53 @@
       </div>
     </article>`;
   }
+  function hydrateEvidenceCards(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-ak]').forEach(async (el) => {
+      try {
+        const blob = await IPM.assetdb.get(el.getAttribute('data-ak'));
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        if (el.getAttribute('data-kind') === 'video') {
+          const v = document.createElement('video');
+          v.src = url; v.muted = true; v.playsInline = true; v.controls = true;
+          el.appendChild(v);
+        } else {
+          const img = new Image();
+          img.src = url; img.alt = el.getAttribute('data-title') || '';
+          el.appendChild(img);
+        }
+      } catch (e) { /* 保留占位 */ }
+    });
+  }
+
+  /* 证据柜：全部证据按小红书卡片呈现（与 IP 主页作品区同一套样式） */
   function shownHtml(state, shown) {
     if (!shown.length) return ui.empty('没有符合条件的证据', '调整维度 / 状态 / 关键词筛选');
-    const media = shown.filter((r) => recordMedia(state, r).length);
-    const texts = shown.filter((r) => !recordMedia(state, r).length);
-    return `${media.length ? `<div class="ev-gal">${media.map((r) => evCardHtml(state, r)).join('')}</div>` : ''}
-      ${texts.length ? `<div class="ev-list">${texts.map((r) => rowHtml(state, r)).join('')}</div>` : ''}`;
+    const cards = shown.map((rec) => {
+      const media = recordMedia(state, rec)[0];
+      const isVid = media ? /^video\//i.test(media.mime || '') : false;
+      const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
+      const dim = dimShort(rec.dim);
+      return `<a class="xg-card" href="#/work/${U.esc(rec.id)}">
+        <span class="xg-cover${media ? '' : ' is-text'}"${media ? ` data-ak="${U.esc(media.key)}" data-kind="${isVid ? 'video' : 'image'}"` : ''} data-title="${U.attr(rec.name || '')}">
+          <span class="xg-seq mono">#${U.esc(String(seq))}</span>
+          ${media ? `<span class="xg-kind">${isVid ? '▶ 视频' : '图片'}</span>` : `<span class="xg-text-badge">${U.esc(dim)}</span>`}
+        </span>
+        <span class="xg-bd">
+          <b>${U.esc(rec.name || '未命名证据')}</b>
+          <i>${U.esc(String(rec.note || recordContent(rec) || '证据柜里的证据').slice(0, 70))}</i>
+          <em>${U.esc((rec.ts || '').slice(0, 10))} · ${U.esc(dim)} · ${U.esc(rec.status || '待核')}</em>
+        </span>
+      </a>`;
+    }).join('');
+    return `<div class="xg-grid ev-xg">${cards}</div>`;
+  }
+
+  function recordContent(rec) {
+    const c = rec && rec.content;
+    if (!c) return '';
+    return c.note || c.name || c.text || '';
   }
 
   function composerBlock() {
@@ -455,6 +496,7 @@
 
   function mountIngest(el) {
       const view = el.querySelector('.ev-view') || el;
+      hydrateEvidenceCards(el);
       /* 证据输入页：把历史已填内容同步到 onboarding，避免填完仍被首页提示 */
       try {
         if (document.getElementById('evText')) {
