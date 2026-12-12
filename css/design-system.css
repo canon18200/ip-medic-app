@@ -357,3 +357,48 @@ a { color: var(--text); }
 .wd-title { color: var(--text); }
 .wd-body { color: var(--text-2); }
 .wd-noimg { background: linear-gradient(135deg, #EFF8CE, #DDF0A6); color: #3A4610; }
+
+
+/* ---------------------------------------------------------------- 12. 本轮微调 */
+/* 个人信息：只留图标 + 信息，无行背景 */
+.ipg-hero-meta li { background: none; border: 0; padding: 0; gap: 8px; }
+.ipg-hero-meta li svg { color: #5F7A14; }
+.ipg-meta-k { display: none; }
+.pub-account .ipg-hero-meta li::before { font-size: 13px; line-height: 1; }
+.pub-account .ipg-hero-meta li:nth-child(1)::before { content: '🎓'; }
+.pub-account .ipg-hero-meta li:nth-child(2)::before { content: '📍'; }
+.pub-account .ipg-hero-meta li:nth-child(3)::before { content: '👥'; }
+.pub-account .ipg-hero-meta li:nth-child(4)::before { content: '❤'; color: #E5484D; }
+
+/* 六维雷达：左右通栏，无页边距 */
+.ipg-radar, .ipg-card.ipg-radar, .dims-radar-card {
+  margin-left: calc(-1 * var(--sp-6));
+  margin-right: calc(-1 * var(--sp-6));
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+}
+.ipg-radar .ipg-card-hd,
+.ipg-radar .ipg-radar-top,
+.ipg-radar .dim-radar-flex,
+.dims-radar-card .card-hd,
+.dims-radar-card .dims-badges,
+.dims-radar-card .dim-radar-flex { padding-left: 18px; padding-right: 18px; }
+
+/* IP 社区分类：单行横向滚动 */
+.col-tags {
+  display: flex; flex-wrap: nowrap; overflow-x: auto;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  gap: 8px; padding: 2px 2px 9px; margin-right: 0;
+}
+.col-tags::-webkit-scrollbar { display: none; }
+.col-tag { flex: 0 0 auto; }
+
+
+/* 分类标签：单行横滑（覆盖 collection.css 的 wrap） */
+.col-view .col-tags {
+  flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; padding-bottom: 9px;
+}
+.col-view .col-tags::-webkit-scrollbar { display: none; }
+.col-view .col-tag { flex: 0 0 auto; }

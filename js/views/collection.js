@@ -107,7 +107,9 @@
       ['所在地', a.city], ['粉丝', C().fmt(a.fans)], ['点赞', C().fmt(a.likes)],
       ['代表作', a.works.length + ' 件'], ['一句话', a.tagline]
     ];
-    const worksCards = a.works.map((w, i) => `<article class="xg-card">
+    const worksCards = a.works.map((w, i) => `<div class="xg-wrap">
+      ${i < 3 ? '<span class="xg-feat">★ 代表作</span>' : ''}
+      <article class="xg-card">
       <span class="xg-cover${i % 2 ? ' is-text' : ''}">
         <span class="xg-text-badge">${['🎬', '📷', '📐'][i % 3]} 代表作</span>
       </span>
@@ -116,9 +118,10 @@
         <i>${U.esc(a.tagline)}</i>
         <em>${U.esc(cat ? cat.name : '')} · 公开作品 · ${U.esc(a.city)}</em>
       </span>
-    </article>`).join('');
+      </article>
+    </div>`).join('');
 
-    return `<div class="view ipg-wrap">
+    return `<div class="view ipg-wrap pub-account">
       <div class="ipg">
         <div class="ipg-top">
           <a class="ipg-icon-btn" href="#/collection" title="返回 IP 集合" aria-label="返回 IP 集合">←</a>
@@ -134,10 +137,10 @@
             <p class="ipg-bio">${U.esc(a.tagline)}</p>
           </div>
           <ul class="ipg-meta ipg-hero-meta">
-            <li><span class="ipg-meta-k">领域</span><span>${U.esc(cat ? cat.name : '—')}</span></li>
-            <li><span class="ipg-meta-k">所在地</span><span>${U.esc(a.city)}</span></li>
-            <li><span class="ipg-meta-k">粉丝</span><span>${C().fmt(a.fans)}</span></li>
-            <li><span class="ipg-meta-k">点赞</span><span>${C().fmt(a.likes)}</span></li>
+            <li>${U.esc(cat ? cat.name : '—')}</li>
+            <li>${U.esc(a.city)}</li>
+            <li>粉丝 ${C().fmt(a.fans)}</li>
+            <li>点赞 ${C().fmt(a.likes)}</li>
           </ul>
         </section>
 

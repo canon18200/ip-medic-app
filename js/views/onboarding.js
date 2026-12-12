@@ -169,7 +169,7 @@
     if (!f.avatarName) sixMiss.push('IP 形象（首页截图）');
     if (!String(f.interests || '').trim()) sixMiss.push('兴趣');
     if (!String(f.skills || '').trim()) sixMiss.push('技能');
-    if (IPM.sixdimForm && IPM.sixdimForm.MBTI.some((m) => !(f.mbti || {})[m.id])) sixMiss.push('人格 4 题');
+    if (IPM.sixdimForm && IPM.sixdimForm.MBTI.some((m) => !(f.mbti || {})[m.id])) sixMiss.push('人格 12 题');
     if (!String(f.resources || '').trim()) sixMiss.push('资源');
     if (!String(f.career || '').trim()) sixMiss.push('职业目标');
     if (!String(f.goal || '').trim()) sixMiss.push('人生目标');

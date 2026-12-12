@@ -168,7 +168,7 @@
     /* 一级板块栏 */
     const sub = document.getElementById('subnav');
     if (sub) {
-      if (tab.id === 'col') {
+      if (tab.id === 'col' || tab.id === 'me') {
         sub.style.display = 'none';
         sub.innerHTML = '';
       } else {
@@ -184,7 +184,7 @@
     /* 二级：同一板块内的多个视图 */
     const sub2 = document.getElementById('subnav2');
     if (sub2) {
-      sub2.innerHTML = (tab.id === 'col' || section.views.length <= 1) ? '' : section.views.map((vid) => {
+      sub2.innerHTML = (tab.id === 'col' || tab.id === 'me' || section.views.length <= 1) ? '' : section.views.map((vid) => {
         const lbl = nav.VIEW_LABEL[vid] || (views[vid] && views[vid].title) || vid;
         return `<a class="u-chip${vid === cur ? ' on' : ''}" href="#/${vid}" data-act="go" data-view="${U.attr(vid)}">${U.esc(lbl)}</a>`;
       }).join('');

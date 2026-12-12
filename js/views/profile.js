@@ -296,11 +296,11 @@
   /* 概览下方：作品（证据柜全部内容，小红书卡片） */
   function worksSection(state) {
     const items = workFeed(state).filter((x) => x.rec && x.rec.status !== '作废');
-    const cards = items.map(({ rec, media, isVid }) => {
+    const cards = items.map(({ rec, media, isVid }, idx) => {
       const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
       const hasMedia = media.length > 0;
       const dimName = WORK_DIMS[rec.dim] || rec.dim || '证据';
-      const isFeat = featuredOf(state).indexOf(rec.id) >= 0;
+      const isFeat = idx < 3 || featuredOf(state).indexOf(rec.id) >= 0;
       return `<div class="xg-wrap">
         ${isFeat ? '<span class="xg-feat">★ 代表作</span>' : ''}
         <a class="xg-card" href="#/work/${U.esc(rec.id)}">
@@ -418,10 +418,10 @@
             <p class="ipg-bio">${U.esc(p.q1 || '（还差一句“你是谁”）')}</p>
           </div>
           <ul class="ipg-meta ipg-hero-meta">
-            <li><span class="ipg-meta-k">学院</span><span>${ico('id', 15)}${U.esc(p.college || '未填学院')}${p.major ? ` · ${U.esc(p.major)}` : ''}</span></li>
-            <li><span class="ipg-meta-k">所在地</span><span>${ico('place', 15)}${U.esc(p.location || '未填所在地')}</span></li>
-            <li><span class="ipg-meta-k">邮箱</span><span>${ico('mail', 15)}${U.esc(p.email || '未填邮箱')}</span></li>
-            <li><span class="ipg-meta-k">微信</span><span>${ico('chat', 15)}${U.esc(p.wechat || '未填')}</span></li>
+            <li>${ico('id', 15)}<span>${U.esc(p.college || '未填学院')}${p.major ? ` · ${U.esc(p.major)}` : ''}</span></li>
+            <li>${ico('mail', 15)}<span>${U.esc(p.email || '未填邮箱')}</span></li>
+            <li>${ico('place', 15)}<span>${U.esc(p.location || '未填所在地')}</span></li>
+            <li>${ico('chat', 15)}<span>${U.esc(p.wechat || '未填')}</span></li>
           </ul>
         </section>
 

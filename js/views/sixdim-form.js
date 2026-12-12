@@ -9,10 +9,18 @@
   const U = IPM.util, ui = IPM.ui;
 
   const MBTI = [
-    { id: 'q1', q: '人多的聚会结束后，你更想：', a: '再聊一会儿，认识新朋友（E）', b: '独处回血，谁也别找我（I）', aKey: 'E', bKey: 'I' },
-    { id: 'q2', q: '做决定时，你更相信：', a: '事实、经验、能验证的东西（S）', b: '直觉、可能性、还没发生的事（N）', aKey: 'S', bKey: 'N' },
-    { id: 'q3', q: '朋友找你倾诉，你的第一反应：', a: '帮他把问题拆开、想办法（T）', b: '先接住情绪，让他说完（F）', aKey: 'T', bKey: 'F' },
-    { id: 'q4', q: '出门旅行，你更舒服的方式：', a: '行程排好，按计划走（J）', b: '走到哪算哪，临时改也行（P）', aKey: 'J', bKey: 'P' }
+    { id: 'q1', q: '人多聚会结束后，你更想：', a: '再聊一会儿，认识新朋友（E）', b: '独处回血，谁也别找我（I）', aKey: 'E', bKey: 'I' },
+    { id: 'q2', q: '进入一个全是陌生人的场合：', a: '主动打招呼，很快聊开（E）', b: '先观察，等别人来找我（I）', aKey: 'E', bKey: 'I' },
+    { id: 'q3', q: '需要想清楚一件事时：', a: '边和人聊边说，越说越明白（E）', b: '一个人先想明白再开口（I）', aKey: 'E', bKey: 'I' },
+    { id: 'q4', q: '学一个新工具，你更舒服的方式：', a: '先看具体步骤，跟着做一遍（S）', b: '先弄懂整体原理，再自己摸索（N）', aKey: 'S', bKey: 'N' },
+    { id: 'q5', q: '判断一件事，你更相信：', a: '事实、经验、能验证的东西（S）', b: '直觉、可能性、还没发生的事（N）', aKey: 'S', bKey: 'N' },
+    { id: 'q6', q: '描述自己的作品时，你更习惯：', a: '讲清细节、做法和步骤（S）', b: '讲想法、感觉和背后的概念（N）', aKey: 'S', bKey: 'N' },
+    { id: 'q7', q: '朋友找你倾诉，你的第一反应：', a: '帮他把问题拆开、想办法（T）', b: '先接住情绪，让他说完（F）', aKey: 'T', bKey: 'F' },
+    { id: 'q8', q: '做决定时，你更看重：', a: '逻辑、规则、结果是否合理（T）', b: '人情、感受、大家是否舒服（F）', aKey: 'T', bKey: 'F' },
+    { id: 'q9', q: '被批评时，你更先在意：', a: '对方说得有没有道理（T）', b: '对方说话的态度和情绪（F）', aKey: 'T', bKey: 'F' },
+    { id: 'q10', q: '出门旅行，你更舒服的方式：', a: '行程排好，按计划走（J）', b: '走到哪算哪，临时改也行（P）', aKey: 'J', bKey: 'P' },
+    { id: 'q11', q: '面对一个截止日期明确的任务：', a: '提前拆好步骤，尽早完成（J）', b: '先放着，临近截止再冲刺（P）', aKey: 'J', bKey: 'P' },
+    { id: 'q12', q: '桌面、文件、素材的整理习惯：', a: '分类清楚，固定位置（J）', b: '顺手就行，能找到就好（P）', aKey: 'J', bKey: 'P' }
   ];
 
   function data(state) {
@@ -28,7 +36,16 @@
   }
 
   function mbtiType(f) {
-    return MBTI.map((m) => (f.mbti || {})[m.id] || '').join('');
+    const pairs = [['E', 'I'], ['S', 'N'], ['T', 'F'], ['J', 'P']];
+    return pairs.map(([A, B], g) => {
+      let na = 0, nb = 0;
+      for (let i = g * 3; i < g * 3 + 3; i++) {
+        const v = (f.mbti || {})[MBTI[i].id];
+        if (v === A) na += 1;
+        if (v === B) nb += 1;
+      }
+      return na >= nb ? A : B;
+    }).join('');
   }
 
   function renderForm(state, opts) {
@@ -39,7 +56,7 @@
     if (!f.avatarName) missing.push('IP 形象（社交账号首页截图）');
     if (!f.interests.trim()) missing.push('兴趣');
     if (!f.skills.trim()) missing.push('技能');
-    if (MBTI.some((m) => !f.mbti[m.id])) missing.push('人格 4 题');
+    if (MBTI.some((m) => !f.mbti[m.id])) missing.push('人格 12 题');
     if (!f.resources.trim()) missing.push('资源');
     if (!f.career.trim()) missing.push('职业目标');
     if (!f.goal.trim()) missing.push('人生目标');
@@ -82,7 +99,7 @@
 
         <!-- ④ 人格 -->
         <div class="sdf-sec ${MBTI.every((m) => f.mbti[m.id]) ? 'ok' : ''}">
-          <div class="sdf-h"><b>④ 人格（4 道 MBTI）</b>
+          <div class="sdf-h"><b>④ 人格（12 道 MBTI）</b>
             <span class="tiny dim">凭第一反应选，不用想太久 · <a href="https://zhuanlan.zhihu.com/p/1911961592146396791" target="_blank" rel="noopener">参考题源</a></span></div>
           <div class="sdf-mbti">
             ${MBTI.map((m) => `<div class="sdf-q" data-q="${m.id}">
