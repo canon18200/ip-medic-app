@@ -489,3 +489,8 @@ td,th{ border-bottom:1px solid var(--line-2); }
 .rr-note{ margin-top:6px; font-size:10px; color:var(--dim); line-height:1.6; }
 .dim-radar-flex{ display:flex; gap:14px; align-items:center; }
 @media (max-width:640px){ .dim-radar-flex{ flex-direction:column; align-items:stretch; } }
+
+.rr-line-row{ display:grid; grid-template-columns:16px 92px minmax(0,1fr); gap:7px; align-items:center; margin-bottom:7px; }
+.rr-line-row b{ font-size:10.5px; font-weight:600; color:var(--text); }
+.rr-line-row i{ font-style:normal; font-size:9.5px; color:var(--muted); line-height:1.5; }
+.rr-line{ height:3px; border-radius:2px; display:block; }

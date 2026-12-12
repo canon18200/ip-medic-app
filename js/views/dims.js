@@ -34,17 +34,12 @@
     const rmap = {};
     rs.dims.forEach((m) => { rmap[m.id] = m; });
     const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
-    const toneOf = (v) => (v < 31 ? 'red' : v < 71 ? 'amber' : 'green');
-    const markerOf = (q) => (q < 31 ? 'triangle' : q < 61 ? 'square' : q < 81 ? 'star5' : 'star6');
-    const radiusOf = (n) => 2.6 + (Number(n) || 0) / 100 * 5.2;
-    const items = six.dims.map((x) => {
-      const m = metricOf(x.dim.id);
-      return {
-        label: shortDim(x.dim.name), value: m.composite,
-        tone: toneOf(m.validity), marker: markerOf(m.quality), radius: radiusOf(m.quantity),
-        tip: '有效性 ' + m.validity + ' · 数量 ' + m.quantity + ' · 质量 ' + m.quality
-      };
-    });
+    const items = six.dims.map((x) => ({ label: shortDim(x.dim.name), value: metricOf(x.dim.id).composite }));
+    const chartSeries = [
+      { name: '有效性', color: '#2f81f7', values: six.dims.map((x) => metricOf(x.dim.id).validity) },
+      { name: '数量', color: '#3fb950', values: six.dims.map((x) => metricOf(x.dim.id).quantity) },
+      { name: '质量', color: '#f85149', values: six.dims.map((x) => metricOf(x.dim.id).quality) }
+    ];
     return `<section class="card dims-radar-card tone-${tone}" aria-label="六维雷达与检测结论">
       <div class="card-hd">
         <h3>六维雷达 · 作品融合分</h3>
@@ -60,7 +55,7 @@
           <span class="dims-chip">已核 <b>${six.evidenceCount}</b></span>
         </div>
         <div class="dim-radar-flex">
-          <div class="dim-radar-wrap">${ui.radar(items, 250, { label: '六维作品融合分雷达' })}</div>
+          <div class="dim-radar-wrap">${ui.radar(items, 250, { series: chartSeries, label: '六维雷达：有效性 / 数量 / 质量' })}</div>
           ${ui.radarRules()}
         </div>
         <div class="dims-legend">

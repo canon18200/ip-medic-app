@@ -87,7 +87,17 @@
     const ring = (f) => items.map((_, i) => pt(i, R * f).map((v) => v.toFixed(1)).join(',')).join(' ');
     const rings = [0.25, 0.5, 0.75, 1].map((f, i) => `<polygon class="ring${i === 3 ? '' : ' dash'}" points="${ring(f)}"/>`).join('');
     const axes = items.map((_, i) => { const [x, y] = pt(i, R); return `<line class="axis" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('');
+    const series = (opts.series || []).filter((x) => x && x.values && x.values.length);
     const area = items.map((it, i) => pt(i, (U.clamp(it.value, 0, 100) / 100) * R).map((v) => v.toFixed(1)).join(',')).join(' ');
+    const seriesSvg = series.map((x) => {
+      const pts = items.map((it, i) => pt(i, (U.clamp(Number(x.values[i]) || 0, 0, 100) / 100) * R).map((v) => v.toFixed(1)).join(',')).join(' ');
+      const col = x.color || '#2f81f7';
+      const dots = items.map((it, i) => {
+        const [x0, y0] = pt(i, (U.clamp(Number(x.values[i]) || 0, 0, 100) / 100) * R);
+        return `<circle class="pt" cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="2.6" fill="${col}"/>`;
+      }).join('');
+      return `<polygon class="area series" points="${pts}" style="stroke:${col};fill:${col};fill-opacity:.10"/>${dots}`;
+    }).join('');
     const marker = (it, x, y) => {
       const col = it.tone === 'red' ? '#f85149' : it.tone === 'amber' ? '#d29922' : it.tone === 'green' ? '#3fb950' : '#2f81f7';
       const r = Number(it.radius) || 3.4;
@@ -123,31 +133,21 @@
         <text class="val" x="${lx.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="${anchor}">${it.display != null ? esc(it.display) : Math.round(it.value)}</text>`;
       return it.link ? `<a class="radar-link" href="${esc(it.link)}" aria-label="${esc(it.label)}">${g}</a>` : g;
     }).join('');
-    return `<svg class="chart radar" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(opts.label || '雷达图')}">${rings}${axes}<polygon class="area" points="${area}"/>${dots}${labels}</svg>`;
+    return `<svg class="chart radar" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(opts.label || '雷达图')}">${rings}${axes}${series.length ? seriesSvg : `<polygon class="area" points="${area}"/>${dots}`}${labels}</svg>`;
   }
 
 
-  /* 六维雷达读数规则（颜色=有效性 / 大小=数量 / 形状=质量） */
+  /* 六维雷达读数规则：三条线 = 有效性 / 数量 / 质量 */
   function radarRules() {
-    const dot = (cls, label) => `<span class="rr-dot ${cls}"></span><i>${esc(label)}</i>`;
-    const size = (n, label) => `<span class="rr-size" style="--r:${n}px"></span><i>${esc(label)}</i>`;
-    return `<aside class="radar-rules" aria-label="六维雷达读图规则">
-      <div class="rr-hd">怎么读这张雷达</div>
-      <div class="rr-row"><span class="rr-lb">颜色 · 有效性</span>
-        <span class="rr-items">${dot('red', '低于 30% 低')}${dot('amber', '31–70% 适中')}${dot('green', '71% 以上高')}</span>
-      </div>
-      <div class="rr-row"><span class="rr-lb">大小 · 数量</span>
-        <span class="rr-items">${size(3, '少')}${size(5, '中')}${size(7, '多')}</span>
-      </div>
-      <div class="rr-row"><span class="rr-lb">形状 · 质量</span>
-        <span class="rr-items rr-shapes">
-          <span class="rr-shape tri"></span><i>30 分以下 低</i>
-          <span class="rr-shape sq"></span><i>31–60 中</i>
-          <span class="rr-shape st5"></span><i>61–80 高</i>
-          <span class="rr-shape st6"></span><i>81–100 很高</i>
-        </span>
-      </div>
-      <div class="rr-note">圆点位置 = 该维融合分；颜色看作品有效性，大小看信息数量，形状看信息质量。</div>
+    const line = (color, name, val) => `<div class="rr-line-row">
+      <span class="rr-line" style="background:${color}"></span><b>${esc(name)}</b><i>${esc(val)}</i>
+    </div>`;
+    return `<aside class="radar-rules" aria-label="六维雷达线条含义">
+      <div class="rr-hd">三条线分别是什么</div>
+      ${line('#2f81f7', '蓝色 · 有效性', '作品证据被采信的程度（已核占比、是否挂素材）')}
+      ${line('#3fb950', '绿色 · 数量', '该维度积累的信息量（证据条数、素材数）')}
+      ${line('#f85149', '红色 · 质量', '填写完整度与信息质量（0–100）')}
+      <div class="rr-note">三条线叠在同一张雷达上：蓝线越靠外，证据越有效；绿线越靠外，积累越多；红线越靠外，质量越高。</div>
     </aside>`;
   }
 

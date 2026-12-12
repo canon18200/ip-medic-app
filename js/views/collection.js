@@ -86,7 +86,14 @@
     }
     const cat = C().catOf(a.cat);
     const dims = C().DIMS_NAME;
-    const items = Object.keys(dims).map((k) => ({ label: dims[k], value: a.dims[k] || 0, tone: a.dims[k] >= 75 ? 'green' : a.dims[k] >= 55 ? 'amber' : 'red' }));
+    const items = Object.keys(dims).map((k) => ({ label: dims[k], value: a.dims[k] || 0 }));
+    const keys = Object.keys(dims);
+    const basis = keys.map((k) => a.dims[k] || 0);
+    const chartSeries = [
+      { name: '有效性', color: '#2f81f7', values: basis },
+      { name: '数量', color: '#3fb950', values: basis.map((v) => Math.max(0, Math.min(100, Math.round(v * 0.8 + (a.likes >= 60000 ? 14 : 7))))) },
+      { name: '质量', color: '#f85149', values: basis.map((v) => Math.max(0, Math.min(100, Math.round(v * 0.9 + a.works.length * 2)))) }
+    ];
     const avg = Math.round(items.reduce((s, x) => s + x.value, 0) / items.length);
 
     return `<div class="view pub-view">
@@ -121,7 +128,7 @@
         <section class="card">
           <div class="card-hd"><h3>六维雷达</h3><span class="hint">账号公开数据 · 100 分制</span></div>
           <div class="card-bd">
-            <div class="pub-radar">${ui.radar(items, 260, { label: '六维雷达' })}</div>
+            <div class="pub-radar">${ui.radar(items, 260, { series: chartSeries, label: '六维雷达：有效性 / 数量 / 质量' })}</div>
             <div class="pub-dims">${items.map((x) => `<div class="pub-dim">
               <span>${U.esc(x.label)}</span>
               <div class="bar"><i style="width:${x.value}%"></i></div><em>${x.value}</em>

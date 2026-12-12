@@ -21,6 +21,7 @@
     id: '<rect x="1.5" y="3" width="13" height="10" rx="2"/><circle cx="5.5" cy="8" r="1.6"/><path d="M3.2 12c.4-1.4 1.3-2 2.3-2s1.9.6 2.3 2"/>',
     check: '<path d="M3 8.5 6.2 12 13 4.5"/>',
     pen: '<path d="M9.6 2.6l3.8 3.8L5.2 14.6H1.4v-3.8L9.6 2.6z"/><path d="M8.4 3.8l3.8 3.8"/>',
+    qr: '<rect x="3" y="3" width="6.5" height="6.5" rx="1"/><rect x="14.5" y="3" width="6.5" height="6.5" rx="1"/><rect x="3" y="14.5" width="6.5" height="6.5" rx="1"/><path d="M14.5 14.5h2.6v2.6h-2.6zM19.4 19.4h1.6v1.6h-1.6zM14.5 20h2v1h-2zM20 14.5h1v2h-1z"/>',
     share: '<path d="M8 1.8v8.4"/><path d="M4.8 5 8 1.8 11.2 5"/><path d="M2.6 9.2v3.4A1.4 1.4 0 0 0 4 14h8a1.4 1.4 0 0 0 1.4-1.4V9.2"/>',
     upload: '<path d="M8 11V2.5"/><path d="M4.5 6 8 2.5 11.5 6"/><path d="M1.5 10.5v2A1.5 1.5 0 0 0 3 14h10a1.5 1.5 0 0 0 1.5-1.5v-2"/>'
   };
@@ -63,21 +64,16 @@
     const rmap = {};
     rs.dims.forEach((m) => { rmap[m.id] = m; });
     const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
-    const toneOf = (v) => (v < 31 ? 'red' : v < 71 ? 'amber' : 'green');
-    const markerOf = (q) => (q < 31 ? 'triangle' : q < 61 ? 'square' : q < 81 ? 'star5' : 'star6');
-    const radiusOf = (n) => 2.6 + (Number(n) || 0) / 100 * 5.2;
-    const items = six.dims.map((x) => {
-      const m = metricOf(x.dim.id);
-      return {
-        label: (x.dim.name || '').replace('IP 形象', 'IP形象'),
-        value: m.composite,
-        tone: toneOf(m.validity),
-        marker: markerOf(m.quality),
-        radius: radiusOf(m.quantity),
-        tip: '有效性 ' + m.validity + ' · 数量 ' + m.quantity + ' · 质量 ' + m.quality,
-        link: '#/dim/' + x.dim.id
-      };
-    });
+    const items = six.dims.map((x) => ({
+      label: (x.dim.name || '').replace('IP 形象', 'IP形象'),
+      value: metricOf(x.dim.id).composite,
+      link: '#/dim/' + x.dim.id
+    }));
+    const chartSeries = [
+      { name: '有效性', color: '#2f81f7', values: six.dims.map((x) => metricOf(x.dim.id).validity) },
+      { name: '数量', color: '#3fb950', values: six.dims.map((x) => metricOf(x.dim.id).quantity) },
+      { name: '质量', color: '#f85149', values: six.dims.map((x) => metricOf(x.dim.id).quality) }
+    ];
     const legend = six.dims.map((x) => {
       const m = metricOf(x.dim.id);
       return `<a class="ipg-rad-lg" href="#/dim/${x.dim.id}">
@@ -99,7 +95,7 @@
         <span class="ipg-radar-chip">已核 <b>${six.evidenceCount}</b></span>
       </div>
       <div class="dim-radar-flex">
-        <div class="ipg-radar-svg">${ui.radar(items, 300, { label: '六维作品融合分雷达（可点击）' })}</div>
+        <div class="ipg-radar-svg">${ui.radar(items, 300, { series: chartSeries, label: '六维雷达：有效性 / 数量 / 质量（可点击）' })}</div>
         ${ui.radarRules()}
       </div>
       <div class="ipg-rad-legs">${legend}</div>
@@ -183,7 +179,9 @@
       <div class="ipg-foot">
         证据 ${(state.evidence || []).length} 条 · 材料 ${(state.assets || []).length} 件 · 台词 ${U.esc(p.testimony ? p.testimony.length : 0)} 句 ·
         <button class="ipg-link" data-act="prof-export">导出我的档案 JSON</button>
-      </div>`;
+      </div>
+
+      ${worksSection(state)}`;
   }
 
   /* ------------------------------------------------------------ 作品（证据柜） */
@@ -271,54 +269,47 @@
       </section>`;
   }
 
-  /* 作品详情页 */
-  function workDetail(state, id) {
-    const rec = (state.evidence || []).find((x) => x.id === id);
-    if (!rec) {
-      return `<div class="view"><section class="card"><div class="card-bd">
-        <div class="h2">没有找到这件作品</div>
-        <div class="btn-row mt3"><a class="btn primary" href="#/profile/works">← 返回作品</a></div>
-      </div></section></div>`;
-    }
-    const media = recMedia(state, rec);
-    const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
-    const hash = (rec.sealed && rec.sealed.hash) || '';
-    return `<div class="view wd-view">
-      <div class="pub-top">
-        <a class="btn ghost" href="#/profile/works">← 返回作品</a>
-        <span class="tiny dim">作品详情 · 来自证据柜</span>
-      </div>
-      <section class="card">
-        <div class="card-bd">
-          <div class="wd-hd">
-            <div>
-              <h1>${U.esc(rec.name || '未命名作品')}</h1>
-              <div class="tiny dim">#${U.esc(String(seq))} · ${U.esc(WORK_DIMS[rec.dim] || rec.dim || '—')} · ${U.esc(rec.kind || '')} · ${U.esc(rec.status || '待核')}</div>
-            </div>
-            <span class="ipg-tag">${U.esc(rec.module || 'evidence')}</span>
+  /* 概览下方：作品（证据柜全部内容，小红书卡片） */
+  function worksSection(state) {
+    const items = workFeed(state).filter((x) => x.rec && x.rec.status !== '作废');
+    const cards = items.map(({ rec, media, isVid }) => {
+      const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
+      const hasMedia = media.length > 0;
+      const dimName = WORK_DIMS[rec.dim] || rec.dim || '证据';
+      return `<a class="xg-card" href="#/work/${U.esc(rec.id)}">
+        <span class="xg-cover${hasMedia ? '' : ' is-text'}"${hasMedia ? ` data-ak="${U.esc(media[0].key)}" data-kind="${isVid ? 'video' : 'image'}"` : ''} data-title="${U.attr(rec.name || '')}">
+          <span class="xg-seq mono">#${U.esc(String(seq))}</span>
+          ${hasMedia ? `<span class="xg-kind">${isVid ? '▶ 视频' : '图片'}</span>` : `<span class="xg-text-badge">${U.esc(dimName)}</span>`}
+        </span>
+        <span class="xg-bd">
+          <b>${U.esc(rec.name || '未命名作品')}</b>
+          <i>${U.esc(String(rec.note || '证据柜里的作品').slice(0, 70))}</i>
+          <em>${U.esc((rec.ts || '').slice(0, 10))} · ${U.esc(dimName)} · ${U.esc(rec.status || '待核')}</em>
+        </span>
+      </a>`;
+    }).join('');
+    return `<div class="ipg-sec" id="ipgWorks">作品<span class="ipg-sec-hint">${items.length} 件 · 来自证据柜 · 点卡片看详情</span></div>
+      ${items.length ? `<div class="xg-grid">${cards}</div>` : ui.empty('还没有作品', '上传图片 / 视频，或在证据输入里录入文字证据')}
+      <section class="ipg-card ipg-upload mt3">
+        <div class="ipg-card-hd">上传材料<span class="ipg-muted">图片 / PDF / 文档 / 视频都行</span></div>
+        <div class="ipg-up-body">
+          <label class="ipg-up-pick" for="pfFile">
+            ${ico('upload', 18)}
+            <span>选择文件（可多选）</span>
+          </label>
+          <input type="file" id="pfFile" multiple hidden
+            accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.zip,.mp4,.mov">
+          <input class="ipg-up-note" id="pfNote" placeholder="一句话说明这个材料（可选）">
+          <div class="ipg-up-row">
+            <span id="pfPicked" class="ipg-hint">未选择文件</span>
+            <button class="ipg-btn primary" data-act="prof-upload">上传</button>
           </div>
-          ${media.length ? `<div class="wd-media">${media.map((m) => {
-            const isVid = /^video\//i.test(m.mime || '');
-            return `<div class="wd-figure" data-ak="${U.esc(m.key)}" data-kind="${isVid ? 'video' : 'image'}" data-title="${U.attr(m.name || '')}">
-              ${isVid ? '<span class="xg-kind">▶ 视频</span>' : ''}
-            </div>`;
-          }).join('')}</div>` : ''}
-          ${rec.note ? `<div class="wd-note">${U.esc(rec.note)}</div>` : ''}
-          <div class="wd-meta tiny dim">
-            <span>证据 ID：<code class="mono">${U.esc(rec.id)}</code></span>
-            <span>哈希：<code class="mono">${U.esc(IPM.hash.short(hash, 18) || '—')}</code></span>
-            <span>时间：${U.esc(rec.ts || '—')}</span>
-          </div>
-          <div class="btn-row mt3">
-            <a class="btn" href="#/evidence">查看证据柜 →</a>
-            <a class="btn ghost" href="#/profile/works">返回作品列表</a>
-          </div>
+          <div class="ipg-hint">上传后会自动入证据柜（待核），并出现在上面的作品里。</div>
         </div>
-      </section>
-    </div>`;
+      </section>`;
   }
 
-  /* ------------------------------------------------------------ 档案 */
+  /* 档案摘要 */
   function archiveTab(state, p) {
     const comp = P().completeness(p);
     const rows = [
@@ -340,15 +331,61 @@
       </div>`;
   }
 
-  /* ------------------------------------------------------------ 主视图 */
+  /* 作品详情页（小红书式：大图在前，标题 / 正文 / 时间在后） */
+  function workDetail(state, id) {
+    const rec = (state.evidence || []).find((x) => x.id === id);
+    if (!rec) {
+      return `<div class="view"><section class="card"><div class="card-bd">
+        <div class="h2">没有找到这件作品</div>
+        <div class="btn-row mt3"><a class="btn primary" href="#/profile">← 返回 IP 主页</a></div>
+      </div></section></div>`;
+    }
+    const p = state.profile || {};
+    const media = recMedia(state, rec);
+    const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
+    const hash = (rec.sealed && rec.sealed.hash) || '';
+    const dimName = WORK_DIMS[rec.dim] || rec.dim || '证据';
+    return `<div class="view wd-view">
+      <div class="pub-top">
+        <a class="btn ghost" href="#/profile">← 返回 IP 主页</a>
+        <span class="tiny dim">作品详情 · 来自证据柜</span>
+      </div>
+      <article class="wd-note-card">
+        <div class="wd-author">
+          <span class="wd-avatar">${U.esc((p.name || '我').slice(0, 1))}</span>
+          <div><b>${U.esc(p.name || '我的 IP 主页')}</b><i>${U.esc((rec.ts || '').slice(0, 16).replace('T', ' '))} · ${U.esc(dimName)}</i></div>
+          <span class="ipg-tag">${U.esc(rec.status || '待核')}</span>
+        </div>
+
+        ${media.length ? `<div class="wd-media">${media.map((m) => {
+          const isVid = /^video\//i.test(m.mime || '');
+          return `<div class="wd-figure" data-ak="${U.esc(m.key)}" data-kind="${isVid ? 'video' : 'image'}" data-title="${U.attr(m.name || '')}">
+            ${isVid ? '<span class="xg-kind">▶ 视频</span>' : ''}
+          </div>`;
+        }).join('')}</div>` : `<div class="wd-noimg">${U.esc(dimName)} · 文字证据</div>`}
+
+        <h1 class="wd-title">${U.esc(rec.name || '未命名作品')}</h1>
+        ${rec.note ? `<div class="wd-body">${U.esc(rec.note)}</div>` : ''}
+        <div class="wd-meta tiny dim">
+          <span>#${U.esc(String(seq))} · ${U.esc(WORK_DIMS[rec.dim] || rec.dim || '—')} · ${U.esc(rec.kind || '')}</span>
+          <span>证据 ID：<code class="mono">${U.esc(rec.id)}</code></span>
+          <span>哈希：<code class="mono">${U.esc(IPM.hash.short(hash, 18) || '—')}</code></span>
+        </div>
+        <div class="btn-row mt3">
+          <a class="btn" href="#/evidence">查看证据柜 →</a>
+          <a class="btn ghost" href="#/profile">返回 IP 主页</a>
+        </div>
+      </article>
+    </div>`;
+  }
+
   function render(state, param) {
     const p = state.profile || P().seed();
-    const tab = param === 'works' ? 'works' : (param === 'archive' ? 'archive' : 'overview');
+    const tab = param === 'archive' ? 'archive' : 'overview';
     const comp = P().completeness(p);
     const mat = P().materialStats(p);
     const checks = P().selfChecks(p);
     const reach = checks.filter((c) => c.ok).length;
-    const assetsCount = (state.assets || []).length;
 
     const tabLink = (id, label, count) => `<a class="ipg-tab${tab === id ? ' on' : ''}"
       href="${id === 'overview' ? '#/profile' : '#/profile/' + id}">${label}${count != null ? ` <span class="ipg-count">${count}</span>` : ''}</a>`;
@@ -356,37 +393,37 @@
     return `<div class="view ipg-wrap">
       <div class="ipg">
         <div class="ipg-top">
+          <button class="ipg-icon-btn" data-act="prof-qr" title="扫码访问我的 IP 主页" aria-label="显示二维码">${ico('qr', 16)}</button>
           <button class="ipg-icon-btn" data-act="go" data-view="profile-edit" title="编辑档案" aria-label="编辑档案">${ico('pen', 16)}</button>
           <button class="ipg-icon-btn" data-act="prof-copy" title="分享 / 复制主页链接" aria-label="分享主页">${ico('share', 16)}</button>
         </div>
-        <div class="ipg-cols">
-          <aside class="ipg-side">
+
+        <section class="ipg-hero">
+          <div class="ipg-hero-l">
             ${avatar(p)}
             <h1 class="ipg-name">${U.esc(p.name)}</h1>
             <div class="ipg-handle">${U.esc(p.handle)}${p.ipId ? ` · ${U.esc(p.ipId)}` : ''}</div>
             <p class="ipg-bio">${U.esc(p.q1 || '（还差一句“你是谁”）')}</p>
-            <ul class="ipg-meta">
-              <li>${ico('id', 15)}${U.esc(p.college || '未填学院')}${p.major ? ` · ${U.esc(p.major)}` : ''}</li>
-              <li>${ico('place', 15)}${U.esc(p.location || '未填所在地')}</li>
-              <li>${ico('mail', 15)}${U.esc(p.email || '未填邮箱')}</li>
-              <li>${ico('chat', 15)}微信 ${U.esc(p.wechat || '未填')}</li>
-            </ul>
-          </aside>
+          </div>
+          <ul class="ipg-meta ipg-hero-meta">
+            <li><span class="ipg-meta-k">学院</span><span>${ico('id', 15)}${U.esc(p.college || '未填学院')}${p.major ? ` · ${U.esc(p.major)}` : ''}</span></li>
+            <li><span class="ipg-meta-k">所在地</span><span>${ico('place', 15)}${U.esc(p.location || '未填所在地')}</span></li>
+            <li><span class="ipg-meta-k">邮箱</span><span>${ico('mail', 15)}${U.esc(p.email || '未填邮箱')}</span></li>
+            <li><span class="ipg-meta-k">微信</span><span>${ico('chat', 15)}${U.esc(p.wechat || '未填')}</span></li>
+          </ul>
+        </section>
 
-          <main class="ipg-main">
-            <nav class="ipg-tabs">
-              ${tabLink('overview', '概览')}
-              ${tabLink('works', '作品', assetsCount || 6)}
-              ${tabLink('archive', '档案', P().flatFields().length)}
-            </nav>
-            ${tab === 'works' ? worksTab(state, p) : (tab === 'archive' ? archiveTab(state, p) : overview(state, p, comp, mat, checks, reach))}
-          </main>
-        </div>
+        <main class="ipg-main">
+          <nav class="ipg-tabs">
+            ${tabLink('overview', '概览')}
+            ${tabLink('archive', '档案', P().flatFields().length)}
+          </nav>
+          ${tab === 'archive' ? archiveTab(state, p) : overview(state, p, comp, mat, checks, reach)}
+        </main>
       </div>
     </div>`;
   }
 
-  /* ------------------------------------------------------------ 动作 */
   IPM.registerView({
     id: 'profile', title: 'IP 主页', short: '主页', icon: '我',
     render: (state, param) => render(state, param),
@@ -460,6 +497,46 @@
       }
     },
     actions: {
+      'prof-qr'(el, ctx) {
+        const base = location.origin + location.pathname.replace(/index\.html$/, '');
+        const url = base + '#/profile';
+        const host = location.hostname;
+        const local = /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+        const qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=' + encodeURIComponent(url);
+        const old = document.querySelector('.ipg-qr-mask');
+        if (old) old.remove();
+        const mask = document.createElement('div');
+        mask.className = 'ipg-qr-mask';
+        mask.innerHTML = `<div class="ipg-qr" role="dialog" aria-modal="true" aria-label="我的 IP 主页二维码">
+          <div class="ipg-qr-hd"><b>扫码访问我的 IP 主页</b><button class="ipg-modal-x" data-close title="关闭">✕</button></div>
+          <div class="ipg-qr-body">
+            <img class="ipg-qr-img" alt="IP 主页二维码" src="${qrSrc}">
+            <div class="ipg-qr-fallback" hidden>二维码图片加载失败；可复制下方链接，用二维码工具生成。</div>
+            <div class="ipg-qr-url mono">${U.esc(url)}</div>
+            ${local ? '<div class="ipg-qr-warn">当前是本机/内网地址，只有同一网络的人能访问；要让别人扫码访问，请用 GitHub Pages 线上地址。</div>' : ''}
+            <div class="btn-row ipg-qr-acts">
+              <button class="btn" data-act="prof-qr-copy" data-url="${U.attr(url)}">复制主页链接</button>
+              <button class="btn primary" data-close>关闭</button>
+            </div>
+          </div>
+        </div>`;
+        document.body.appendChild(mask);
+        const img = mask.querySelector('.ipg-qr-img');
+        if (img) img.addEventListener('error', () => { img.hidden = true; const fb = mask.querySelector('.ipg-qr-fallback'); if (fb) fb.hidden = false; });
+        mask.addEventListener('click', (ev) => {
+          if (ev.target === mask) { mask.remove(); return; }
+          const close = ev.target.closest && ev.target.closest('[data-close]');
+          if (close) mask.remove();
+        });
+      },
+      'prof-qr-copy'(el, ctx) {
+        const url = el.getAttribute('data-url') || '';
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(() => ctx.toast('已复制主页链接', 'ok'), () => ctx.toast('复制失败', 'err'));
+          } else throw new Error('no clipboard');
+        } catch (e) { ctx.toast('复制失败：' + e.message, 'err'); }
+      },
       'prof-copy'(el, ctx) {
         const p = ctx.state.profile || {};
         const text = [p.name, p.q1, p.sentence, p.email].filter(Boolean).join(' · ');
