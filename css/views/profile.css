@@ -509,3 +509,28 @@
   overflow:hidden; text-overflow:ellipsis; }
 .ipg-archive .btn-row{ padding:0 16px; }
 @media (max-width:520px){ .ipg-arch-grid{ grid-template-columns:minmax(0,1fr); } }
+
+/* 档案导出弹窗 2026-12-12 */
+.ipg-export-mask{ position:fixed; inset:0; z-index:330; display:grid; place-items:center; padding:18px;
+  background:rgba(0,0,0,.62); }
+.ipg-export{ width:min(560px,94vw); max-height:88vh; overflow:auto; background:var(--card);
+  border:1px solid var(--line); border-radius:16px; }
+.ipg-export-hd{ display:flex; align-items:center; justify-content:space-between; padding:12px 15px;
+  border-bottom:1px solid var(--line); }
+.ipg-export-body{ padding:14px; }
+.ipe-preview{ background:#fff; color:#111827; border-radius:10px; padding:16px 18px; margin-bottom:12px; }
+.ipe-preview h3{ margin:0 0 10px; font-size:17px; color:#111827; }
+.ipe-row{ display:flex; gap:12px; padding:6px 0; border-bottom:1px solid #eef0f3; font-size:12.5px; }
+.ipe-row span{ width:96px; flex:none; color:#6b7280; }
+.ipe-row b{ font-weight:500; color:#111827; line-height:1.6; }
+
+
+/* 代表作标记（最多 3 个）2026-12-12 */
+.xg-wrap{ position:relative; }
+.xg-feat{ position:absolute; top:8px; right:8px; z-index:3; display:inline-flex; align-items:center; gap:3px;
+  background:#f04452; color:#fff; font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px;
+  box-shadow:0 2px 10px rgba(240,68,82,.5); }
+.xg-feat-btn{ position:absolute; top:8px; right:8px; z-index:3; width:24px; height:24px; border-radius:50%;
+  border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.45); color:#fff; font-size:12px;
+  display:grid; place-items:center; cursor:pointer; }
+.xg-feat-btn:hover{ background:#f04452; border-color:#f04452; }

@@ -185,6 +185,10 @@
   /* ------------------------------------------------------------ 作品（证据柜） */
   const WORK_DIMS = { visual: 'IP 形象', interest: '兴趣', ability: '技能', persona: '人格', capital: '资源', potential: '目标' };
 
+  function featuredOf(state) {
+    return ((state.profile && state.profile.featured) || []).slice(0, 3);
+  }
+
   function recMedia(state, rec) {
     return (state.assets || []).filter((a) => a && a.evidenceId === rec.id
       && (a.kind === 'image' || /^video\//i.test(a.mime || '')));
@@ -275,8 +279,7 @@
       ['学院 / 专业', [p.college, p.major].filter(Boolean).join(' · ')],
       ['所在地', p.location], ['邮箱', p.email], ['微信', p.wechat],
       ['你是谁', p.q1], ['做什么', p.q2], ['怎么做', p.q3],
-      ['能提供什么', p.q4], ['代表作', p.workName],
-      ['一句话', p.sentence], ['当前台阶', p.stair]
+      ['能提供什么', p.q4], ['当前台阶', p.stair]
     ].filter((x) => String(x[1] || '').trim());
     return `<section class="ipg-card ipg-archive" id="ipgArchive">
       <div class="ipg-card-hd">档案<span class="ipg-muted">完整度 ${comp.pct}% · 必填未完成 ${comp.missing.length} 项</span></div>
@@ -285,7 +288,7 @@
       </div>
       <div class="btn-row mt2">
         <a class="ipg-btn primary" href="#/profile-edit">编辑档案 →</a>
-        <button class="ipg-btn ghost" data-act="prof-export">导出档案 JSON</button>
+        <button class="ipg-btn ghost" data-act="prof-archive-export">导出档案（图片 / PDF）</button>
       </div>
     </section>`;
   }
@@ -297,17 +300,21 @@
       const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
       const hasMedia = media.length > 0;
       const dimName = WORK_DIMS[rec.dim] || rec.dim || '证据';
-      return `<a class="xg-card" href="#/work/${U.esc(rec.id)}">
-        <span class="xg-cover${hasMedia ? '' : ' is-text'}"${hasMedia ? ` data-ak="${U.esc(media[0].key)}" data-kind="${isVid ? 'video' : 'image'}"` : ''} data-title="${U.attr(rec.name || '')}">
-          <span class="xg-seq mono">#${U.esc(String(seq))}</span>
-          ${hasMedia ? `<span class="xg-kind">${isVid ? '▶ 视频' : '图片'}</span>` : `<span class="xg-text-badge">${U.esc(dimName)}</span>`}
-        </span>
-        <span class="xg-bd">
-          <b>${U.esc(rec.name || '未命名作品')}</b>
-          <i>${U.esc(String(rec.note || '证据柜里的作品').slice(0, 70))}</i>
-          <em>${U.esc((rec.ts || '').slice(0, 10))} · ${U.esc(dimName)} · ${U.esc(rec.status || '待核')}</em>
-        </span>
-      </a>`;
+      const isFeat = featuredOf(state).indexOf(rec.id) >= 0;
+      return `<div class="xg-wrap">
+        ${isFeat ? '<span class="xg-feat">★ 代表作</span>' : ''}
+        <a class="xg-card" href="#/work/${U.esc(rec.id)}">
+          <span class="xg-cover${hasMedia ? '' : ' is-text'}"${hasMedia ? ` data-ak="${U.esc(media[0].key)}" data-kind="${isVid ? 'video' : 'image'}"` : ''} data-title="${U.attr(rec.name || '')}">
+            <span class="xg-seq mono">#${U.esc(String(seq))}</span>
+            ${hasMedia ? `<span class="xg-kind">${isVid ? '▶ 视频' : '图片'}</span>` : `<span class="xg-text-badge">${U.esc(dimName)}</span>`}
+          </span>
+          <span class="xg-bd">
+            <b>${U.esc(rec.name || '未命名作品')}</b>
+            <i>${U.esc(String(rec.note || '证据柜里的作品').slice(0, 70))}</i>
+            <em>${U.esc((rec.ts || '').slice(0, 10))} · ${U.esc(dimName)} · ${U.esc(rec.status || '待核')}</em>
+          </span>
+        </a>
+      </div>`;
     }).join('');
     return `<div class="ipg-sec" id="ipgWorks">作品<span class="ipg-sec-hint">${items.length} 件 · 来自证据柜 · 点卡片看详情</span></div>
       ${items.length ? `<div class="xg-grid">${cards}</div>` : ui.empty('还没有作品', '上传图片 / 视频，或在证据输入里录入文字证据')}
@@ -377,6 +384,9 @@
           <span>哈希：<code class="mono">${U.esc(IPM.hash.short(hash, 18) || '—')}</code></span>
         </div>
         <div class="btn-row mt3">
+          <button class="btn ${featuredOf(state).indexOf(rec.id) >= 0 ? 'primary' : ''}" data-act="prof-feat" data-id="${U.esc(rec.id)}">
+            ${featuredOf(state).indexOf(rec.id) >= 0 ? '★ 已设为代表作（点击取消）' : '☆ 设为代表作'}
+          </button>
           <a class="btn" href="#/evidence">查看证据柜 →</a>
           <a class="btn ghost" href="#/profile">返回 IP 主页</a>
         </div>
@@ -495,6 +505,104 @@
       }
     },
     actions: {
+      'prof-archive-export'(el, ctx) {
+        const p = ctx.state.profile || {};
+        const rows = [
+          ['姓名', p.name], ['身份', p.role],
+          ['学院 / 专业', [p.college, p.major].filter(Boolean).join(' · ')],
+          ['所在地', p.location], ['邮箱', p.email], ['微信', p.wechat],
+          ['你是谁', p.q1], ['做什么', p.q2], ['怎么做', p.q3],
+          ['能提供什么', p.q4], ['当前台阶', p.stair]
+        ].filter((x) => String(x[1] || '').trim());
+        const title = '个人 IP 档案' + (p.name ? ' · ' + p.name : '');
+        const rowHtml = rows.map(([k, v]) => `<div class="ipe-row"><span>${U.esc(k)}</span><b>${U.esc(v)}</b></div>`).join('');
+        const oldMask = document.querySelector('.ipg-export-mask');
+        if (oldMask) oldMask.remove();
+        const mask = document.createElement('div');
+        mask.className = 'ipg-export-mask';
+        mask.innerHTML = `<div class="ipg-export" role="dialog" aria-modal="true" aria-label="导出档案">
+          <div class="ipg-export-hd"><b>导出档案</b><button class="ipg-modal-x" data-close title="关闭">✕</button></div>
+          <div class="ipg-export-body">
+            <div class="ipe-preview"><h3>${U.esc(title)}</h3>${rowHtml}</div>
+            <div class="btn-row">
+              <button class="btn" data-mode="pdf">保存为 PDF</button>
+              <button class="btn primary" data-mode="img">保存为图片</button>
+              <button class="btn ghost" data-close>取消</button>
+            </div>
+          </div>
+        </div>`;
+        document.body.appendChild(mask);
+        const close = () => mask.remove();
+        mask.addEventListener('click', (ev) => {
+          if (ev.target === mask) { close(); return; }
+          if (ev.target.closest && ev.target.closest('[data-close]')) { close(); return; }
+          const btn = ev.target.closest && ev.target.closest('[data-mode]');
+          if (!btn) return;
+          const mode = btn.getAttribute('data-mode');
+          if (mode === 'pdf') {
+            const w = window.open('', '_blank');
+            if (!w) { ctx.toast('浏览器拦截了弹窗，请允许后重试', 'err'); return; }
+            w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + title + '</title>'
+              + '<style>body{font:14px/1.8 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#111;padding:28px 32px}'
+              + 'h3{font-size:20px;margin:0 0 16px}.ipe-row{display:flex;gap:14px;border-bottom:1px solid #eee;padding:8px 0}'
+              + '.ipe-row span{width:110px;flex:none;color:#666}.ipe-row b{font-weight:500}</style></head><body>'
+              + '<h3>' + U.esc(title) + '</h3>' + rowHtml
+              + '<script>setTimeout(function(){window.print();},300);</script></body></html>');
+            w.document.close();
+          } else {
+            const W = 760, PAD = 44, LH = 34;
+            const canvas = document.createElement('canvas');
+            const cctx = canvas.getContext('2d');
+            cctx.font = '15px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+            const lines = [];
+            rows.forEach(([k, v]) => {
+              let line = '';
+              const maxW = W - PAD * 2 - 120;
+              for (const ch of String(v)) {
+                if (cctx.measureText(line + ch).width > maxW) { lines.push([k, line, false]); line = ch; }
+                else line += ch;
+              }
+              lines.push([k, line, true]);
+            });
+            canvas.width = W;
+            canvas.height = 120 + lines.length * LH + 40;
+            const g = canvas.getContext('2d');
+            g.fillStyle = '#ffffff'; g.fillRect(0, 0, canvas.width, canvas.height);
+            g.fillStyle = '#111827'; g.font = '600 22px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+            g.fillText(title, PAD, 64);
+            g.font = '14px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+            lines.forEach(([k, txt, first], i) => {
+              const y = 110 + i * LH;
+              g.fillStyle = '#6b7280'; if (first) g.fillText(k, PAD, y);
+              g.fillStyle = '#111827'; g.fillText(txt, PAD + 110, y);
+              g.strokeStyle = '#e5e7eb'; g.beginPath(); g.moveTo(PAD, y + 12); g.lineTo(W - PAD, y + 12); g.stroke();
+            });
+            const a = document.createElement('a');
+            a.download = 'IP档案-' + (p.name || 'me') + '-' + U.day() + '.png';
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+          }
+          close();
+        });
+      },
+      'prof-feat'(el, ctx) {
+        const id = el.getAttribute('data-id');
+        const st = ctx.state;
+        st.profile = st.profile || {};
+        const list = (st.profile.featured || []).slice(0, 3);
+        const idx = list.indexOf(id);
+        if (idx >= 0) {
+          list.splice(idx, 1);
+          ctx.toast('已取消代表作', 'ok');
+        } else {
+          if (list.length >= 3) { ctx.toast('最多设置 3 个代表作，先取消一个', 'warn'); return; }
+          list.push(id);
+          ctx.toast('已设为代表作（★）', 'ok');
+        }
+        st.profile.featured = list;
+        IPM.store.save();
+        IPM.app.render();
+      },
       'prof-qr'(el, ctx) {
         const base = location.origin + location.pathname.replace(/index\.html$/, '');
         const url = base + '#/profile';

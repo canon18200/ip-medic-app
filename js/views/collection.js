@@ -62,9 +62,9 @@
     const list = C().ranking(cat, currentSort(state));
     return `<div class="view col-view">
       ${ui.head({
-      eyebrow: 'IP 集合 · 发现',
+      eyebrow: 'IP 社区 · 发现',
       title: '看看同方向的人，<em>做到哪一步了</em>',
-      sub: '按运动 / 兴趣 / 技能 / 娱乐 / 生活分类；列表按点赞或粉丝排名，点账号看完整 IP 主页。'
+      sub: '运动 / 兴趣 / 技能 / 娱乐 / 生活 / 美食 / 旅行 / 学习 / 穿搭 / 宠物；列表按点赞或粉丝排名，点账号看完整 IP 主页。'
     })}
       ${tagBar(state)}
       <div class="col-bar">

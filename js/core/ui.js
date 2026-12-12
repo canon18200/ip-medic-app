@@ -140,16 +140,15 @@
   }
 
 
-  /* 六维雷达读数规则：只保留三条线的颜色与名称 */
+  /* 六维雷达读数规则：三条线名称横向排列 */
   function radarRules() {
-    const line = (color, name) => `<div class="rr-line-row">
-      <span class="rr-line" style="background:${color}"></span><b>${esc(name)}</b>
-    </div>`;
+    const item = (color, name) => `<span class="rr-item"><i class="rr-line" style="background:${color}"></i><b>${esc(name)}</b></span>`;
     return `<aside class="radar-rules" aria-label="六维雷达线条含义">
-      <div class="rr-hd">三条线</div>
-      ${line('#2f81f7', '蓝色 · 有效性')}
-      ${line('#3fb950', '绿色 · 数量')}
-      ${line('#f85149', '红色 · 质量')}
+      <div class="rr-inline">
+        ${item('#2f81f7', '有效性')}
+        ${item('#3fb950', '数量')}
+        ${item('#f85149', '质量')}
+      </div>
     </aside>`;
   }
 

@@ -415,17 +415,22 @@
       const isVid = media ? /^video\//i.test(media.mime || '') : false;
       const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
       const dim = dimShort(rec.dim);
-      return `<a class="xg-card" href="#/work/${U.esc(rec.id)}">
-        <span class="xg-cover${media ? '' : ' is-text'}"${media ? ` data-ak="${U.esc(media.key)}" data-kind="${isVid ? 'video' : 'image'}"` : ''} data-title="${U.attr(rec.name || '')}">
-          <span class="xg-seq mono">#${U.esc(String(seq))}</span>
-          ${media ? `<span class="xg-kind">${isVid ? '▶ 视频' : '图片'}</span>` : `<span class="xg-text-badge">${U.esc(dim)}</span>`}
-        </span>
-        <span class="xg-bd">
-          <b>${U.esc(rec.name || '未命名证据')}</b>
-          <i>${U.esc(String(rec.note || recordContent(rec) || '证据柜里的证据').slice(0, 70))}</i>
-          <em>${U.esc((rec.ts || '').slice(0, 10))} · ${U.esc(dim)} · ${U.esc(rec.status || '待核')}</em>
-        </span>
-      </a>`;
+      const feat = ((state.profile && state.profile.featured) || []);
+      const isFeat = feat.indexOf(rec.id) >= 0;
+      return `<div class="xg-wrap">
+        ${isFeat ? '<span class="xg-feat">★ 代表作</span>' : `<button class="xg-feat-btn" data-act="ev-feat" data-id="${U.esc(rec.id)}" title="设为代表作（最多 3 个）">☆</button>`}
+        <a class="xg-card" href="#/work/${U.esc(rec.id)}">
+          <span class="xg-cover${media ? '' : ' is-text'}"${media ? ` data-ak="${U.esc(media.key)}" data-kind="${isVid ? 'video' : 'image'}"` : ''} data-title="${U.attr(rec.name || '')}">
+            <span class="xg-seq mono">#${U.esc(String(seq))}</span>
+            ${media ? `<span class="xg-kind">${isVid ? '▶ 视频' : '图片'}</span>` : `<span class="xg-text-badge">${U.esc(dim)}</span>`}
+          </span>
+          <span class="xg-bd">
+            <b>${U.esc(rec.name || '未命名证据')}</b>
+            <i>${U.esc(String(rec.note || recordContent(rec) || '证据柜里的证据').slice(0, 70))}</i>
+            <em>${U.esc((rec.ts || '').slice(0, 10))} · ${U.esc(dim)} · ${U.esc(rec.status || '待核')}</em>
+          </span>
+        </a>
+      </div>`;
     }).join('');
     return `<div class="xg-grid ev-xg">${cards}</div>`;
   }
@@ -658,6 +663,22 @@
       }
     },
     actions: {
+      'ev-feat'(el, ctx) {
+        const id = el.getAttribute('data-id');
+        if (!id) return;
+        const st = ctx.state;
+        st.profile = st.profile || {};
+        const list = (st.profile.featured || []).slice(0, 3);
+        const idx = list.indexOf(id);
+        if (idx >= 0) { list.splice(idx, 1); ctx.toast('已取消代表作', 'ok'); }
+        else {
+          if (list.length >= 3) { ctx.toast('最多设置 3 个代表作，先取消一个', 'warn'); return { render: false }; }
+          list.push(id); ctx.toast('已设为代表作（★）', 'ok');
+        }
+        st.profile.featured = list;
+        IPM.store.save();
+        return { render: true };
+      },
       'ev-voice'(el, ctx) {
         const SR = (typeof window !== 'undefined') && (window.SpeechRecognition || window.webkitSpeechRecognition);
         const ta = document.getElementById('evText');

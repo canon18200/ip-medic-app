@@ -9,7 +9,7 @@
 
   const TABS = [
     {
-      id: 'me', name: 'IP 主页', short: '主页', icon: 'me',
+      id: 'me', name: '个人 IP 页', short: '个人 IP', icon: 'me',
       desc: '我的档案、我的主页',
       sections: [
         { id: 'profile', label: 'IP 主页', views: ['profile'], alias: ['home', 'mine'] }
@@ -25,7 +25,7 @@
       ]
     },
     {
-      id: 'ip', name: 'IP 总览', short: '总览', icon: 'ip',
+      id: 'ip', name: 'IP 体检', short: '体检', icon: 'ip',
       desc: '体检、拆解：把「我是谁」测成可核对的六维；拆解会生成含五指数的报告',
       sections: [
         { id: 'dims', label: '体检', views: ['dims'], alias: ['dim'] },
@@ -34,7 +34,7 @@
       ]
     },
     {
-      id: 'col', name: 'IP 集合', short: '集合', icon: 'col',
+      id: 'col', name: 'IP 社区', short: '社区', icon: 'col',
       desc: '运动 / 兴趣 / 技能 / 娱乐 / 生活：看看同方向的人做到哪一步',
       sections: [
         { id: 'collection', label: 'IP 集合', views: ['collection', 'public'] }

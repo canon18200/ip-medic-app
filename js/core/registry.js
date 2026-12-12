@@ -168,23 +168,26 @@
     /* 一级板块栏 */
     const sub = document.getElementById('subnav');
     if (sub) {
+      if (tab.id === 'col') {
+        sub.style.display = 'none';
+        sub.innerHTML = '';
+      } else {
       sub.style.display = '';
       sub.innerHTML = tab.sections.map((s) => {
         const on = s.id === section.id;
         const sv = nav.sectionDefaultView(s);
         return `<a class="s-chip${on ? ' on' : ''}" href="#/${sv}" data-act="go" data-view="${U.attr(sv)}">${U.esc(s.label)}</a>`;
       }).join('');
+      }
     }
 
     /* 二级：同一板块内的多个视图 */
     const sub2 = document.getElementById('subnav2');
     if (sub2) {
-      sub2.innerHTML = (section.views.length > 1)
-        ? section.views.map((vid) => {
-          const lbl = nav.VIEW_LABEL[vid] || (views[vid] && views[vid].title) || vid;
-          return `<a class="u-chip${vid === cur ? ' on' : ''}" href="#/${vid}" data-act="go" data-view="${U.attr(vid)}">${U.esc(lbl)}</a>`;
-        }).join('')
-        : '';
+      sub2.innerHTML = (tab.id === 'col' || section.views.length <= 1) ? '' : section.views.map((vid) => {
+        const lbl = nav.VIEW_LABEL[vid] || (views[vid] && views[vid].title) || vid;
+        return `<a class="u-chip${vid === cur ? ' on' : ''}" href="#/${vid}" data-act="go" data-view="${U.attr(vid)}">${U.esc(lbl)}</a>`;
+      }).join('');
     }
 
     /* 抽屉：全部板块 sitemap（按标签页分组） */
